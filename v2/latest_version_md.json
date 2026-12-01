@@ -1,35 +1,35 @@
 {
-  "code": 10500,
-  "version": "1.5",
-  "created_at": "2026-11-27T17:10:00Z",
+  "code": 10501,
+  "version": "1.5.1",
+  "created_at": "2026-12-01T16:37:00Z",
   "default_cloud_drive": null,
   "cloud_drives": [],
   "files": [
     {
-      "file_name": "Astra-1.5-arm64-v8a.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.5/Astra-1.5-arm64-v8a.apk",
+      "file_name": "Astra-1.5.1-arm64-v8a.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.5.1/Astra-1.5.1-arm64-v8a.apk",
       "arch": "arm64",
-      "size": 182549324
+      "size": 186333592
     },
     {
-      "file_name": "Astra-1.5-x86_64.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.5/Astra-1.5-x86_64.apk",
+      "file_name": "Astra-1.5.1-x86_64.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.5.1/Astra-1.5.1-x86_64.apk",
       "arch": "x86_64",
-      "size": 188465470
+      "size": 192396191
     }
   ],
   "default_body": {
     "language": "en",
-    "markdown": "**Astra Launcher 1.5** — a new home screen.\n\n- New home: navigation rail (Home, Download, Multiplayer, Settings, Task Menu, Files), a centred empty state, one version card, a full-width Launch action and quick tabs for Versions / Download / Accounts.\n- New launcher and store icon.\n- Game state moved to `astra-game.cfg`; the old `zalith-game.cfg` is migrated automatically.\n- `ASTRA_VERSION_CODE` is passed to the game; `ZALITH_VERSION_CODE` stays for compatibility.\n- Update checks use the GitHub feed only.\n- Signed with the same key as 1.0.0.\n\nGPL-3.0, source at https://github.com/igorekragnar-botcreator/Astra-Launcher."
+    "markdown": "**Astra Launcher 1.5.1** — controls opacity and the AstraGL renderer.\n\n- New **Controls Opacity** slider in Settings → Controls and in the in-game menu: dims the whole on-screen control layout (0–100 %, fine tuning by long-press) without hiding it.\n- **AstraGL** (experimental): the launcher's own Mesa build (Zink on Vulkan, presented through OSMesa) for `arm64-v8a`, `armeabi-v7a` and `x86_64`. It is offered in the renderer list when bundled for the device ABI; Kopper Zink stays the default.\n- The OSMesa bridge keeps the CPU readback path for every other renderer, so Kopper Zink, GL4ES, VirGL, Freedreno and Panfrost behave as before.\n- Known limitation: on the x86_64 emulator (software Vulkan) AstraGL renders the Mojang splash but can stall at the end of resource loading; keep Kopper Zink on emulators.\n- Signed with the same key as 1.5.\n\nGPL-3.0, source at https://github.com/igorekragnar-botcreator/Astra-Launcher."
   },
   "bodies": [
     {
       "language": "en",
-      "markdown": "**Astra Launcher 1.5** — a new home screen.\n\n- New home: navigation rail (Home, Download, Multiplayer, Settings, Task Menu, Files), a centred empty state, one version card, a full-width Launch action and quick tabs for Versions / Download / Accounts.\n- New launcher and store icon.\n- Game state moved to `astra-game.cfg`; the old `zalith-game.cfg` is migrated automatically.\n- `ASTRA_VERSION_CODE` is passed to the game; `ZALITH_VERSION_CODE` stays for compatibility.\n- Update checks use the GitHub feed only.\n- Signed with the same key as 1.0.0.\n\nGPL-3.0, source at https://github.com/igorekragnar-botcreator/Astra-Launcher."
+      "markdown": "**Astra Launcher 1.5.1** — controls opacity and the AstraGL renderer.\n\n- New **Controls Opacity** slider in Settings → Controls and in the in-game menu: dims the whole on-screen control layout (0–100 %, fine tuning by long-press) without hiding it.\n- **AstraGL** (experimental): the launcher's own Mesa build (Zink on Vulkan, presented through OSMesa) for `arm64-v8a`, `armeabi-v7a` and `x86_64`. It is offered in the renderer list when bundled for the device ABI; Kopper Zink stays the default.\n- The OSMesa bridge keeps the CPU readback path for every other renderer, so Kopper Zink, GL4ES, VirGL, Freedreno and Panfrost behave as before.\n- Known limitation: on the x86_64 emulator (software Vulkan) AstraGL renders the Mojang splash but can stall at the end of resource loading; keep Kopper Zink on emulators.\n- Signed with the same key as 1.5.\n\nGPL-3.0, source at https://github.com/igorekragnar-botcreator/Astra-Launcher."
     },
     {
       "language": "ru",
-      "markdown": "**Astra Launcher 1.5** — новый главный экран.\n\n- Новый главный экран: постоянная панель навигации (Главная, Загрузка, Сетевая игра, Настройки, Меню задач, Файлы), центральное пустое состояние, карточка версии, большая кнопка «Запустить» и быстрые вкладки «Версии / Загрузка / Аккаунты».\n- Новая иконка лаунчера и магазина.\n- Состояние игры переехало в `astra-game.cfg`; старый `zalith-game.cfg` переносится автоматически.\n- В игру передаётся `ASTRA_VERSION_CODE`; `ZALITH_VERSION_CODE` оставлен для совместимости.\n- Проверка обновлений идёт только через GitHub.\n- Подпись тем же ключом, что у 1.0.0.\n\nGPL-3.0, исходники: https://github.com/igorekragnar-botcreator/Astra-Launcher."
+      "markdown": "**Astra Launcher 1.5.1** — прозрачность управления и рендерер AstraGL.\n\n- Новый ползунок **Прозрачность элементов управления** в «Настройки → Управление» и в игровом меню: приглушает всю экранную раскладку кнопок (0–100 %, точная настройка долгим нажатием), не скрывая её.\n- **AstraGL** (экспериментально): собственная сборка Mesa (Zink поверх Vulkan, вывод через OSMesa) для `arm64-v8a`, `armeabi-v7a` и `x86_64`. Появляется в списке рендереров, если библиотека вшита под ABI устройства; Kopper Zink остаётся по умолчанию.\n- Мост OSMesa сохраняет путь CPU-чтения для остальных рендереров, поэтому Kopper Zink, GL4ES, VirGL, Freedreno и Panfrost работают как раньше.\n- Известное ограничение: на эмуляторе x86_64 (программный Vulkan) AstraGL рисует сплэш Mojang, но может зависнуть в конце загрузки ресурсов; на эмуляторах используйте Kopper Zink.\n- Подпись тем же ключом, что у 1.5.\n\nGPL-3.0, исходники: https://github.com/igorekragnar-botcreator/Astra-Launcher."
     }
   ]
 }
