@@ -2,6 +2,7 @@
 // Created by maks on 18.10.2023.
 //
 #include <malloc.h>
+#include <stdlib.h>
 #include <string.h>
 #include <environ/environ.h>
 #include <android/log.h>
@@ -79,8 +80,46 @@ void osm_release_window() {
     }
 }
 
+// AstraGL presents through zink's kopper backend: Mesa builds a Vulkan swapchain directly on the
+// ANativeWindow, so OSMesa has to receive the window itself as its "buffer" instead of a CPU
+// pixel buffer. The other OSMesa renderers do their own readback and must keep the old path, so
+// this is opt-in: AstraGLRenderer exports ASTRA_GL_WINDOW_TARGET=1 for its game process.
+// (Handing the 1x1 no_render_buffer to a window-target build used to put that fake pointer into
+// VkAndroidSurfaceCreateInfoKHR.window and crash inside the Vulkan WSI.)
+static bool osm_uses_window_target(void) {
+    static int cached = -1;
+    if (cached < 0) {
+        const char* env = getenv("ASTRA_GL_WINDOW_TARGET");
+        cached = (env != NULL && env[0] == '1') ? 1 : 0;
+    }
+    return cached == 1;
+}
+
+static bool osm_has_window_target(osm_render_window_t* bundle) {
+    return osm_uses_window_target() && bundle != NULL &&
+           bundle->nativeSurface != NULL && !bundle->disable_rendering;
+}
+
 void osm_apply_current_ll() {
     ANativeWindow_Buffer* buffer = &currentBundle->buffer;
+    if (osm_uses_window_target()) {
+        if (osm_has_window_target(currentBundle)) {
+            int width = ANativeWindow_getWidth(currentBundle->nativeSurface);
+            int height = ANativeWindow_getHeight(currentBundle->nativeSurface);
+            if (width <= 0 || height <= 0) {
+                width = buffer->width;
+                height = buffer->height;
+            }
+            OSMesaMakeCurrent_p(currentBundle->context, currentBundle->nativeSurface,
+                                GL_UNSIGNED_BYTE, width, height);
+        } else {
+            // No window to present to: keep the context bound without a drawable. Passing the
+            // 1x1 no_render_buffer to a window-target build would put it into
+            // VkAndroidSurfaceCreateInfoKHR.window and crash the Vulkan WSI.
+            OSMesaMakeCurrent_p(currentBundle->context, NULL, GL_UNSIGNED_BYTE, 1, 1);
+        }
+        return;
+    }
     OSMesaMakeCurrent_p(currentBundle->context, buffer->bits, GL_UNSIGNED_BYTE, buffer->width, buffer->height);
     if(buffer->stride != currentBundle->last_stride)
         OSMesaPixelStore_p(OSMESA_ROW_LENGTH, buffer->stride);
@@ -120,6 +159,16 @@ void osm_swap_buffers() {
     if(currentBundle->state == STATE_RENDERER_NEW_WINDOW) {
         osm_swap_surfaces(currentBundle);
         currentBundle->state = STATE_RENDERER_ALIVE;
+        // (re)bind after the surface switch so Mesa sees the new window and its size
+        if (osm_uses_window_target()) osm_apply_current_ll();
+    }
+
+    if (osm_has_window_target(currentBundle)) {
+        // The window buffers belong to the Vulkan swapchain now: glFinish() drives Mesa's
+        // flush_front -> zink kopper -> vkQueuePresentKHR, and ANativeWindow_lock/unlockAndPost
+        // must not run at the same time.
+        glFinish_p();
+        return;
     }
 
     if(currentBundle->nativeSurface != NULL && !currentBundle->disable_rendering)

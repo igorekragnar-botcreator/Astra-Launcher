@@ -32,6 +32,9 @@ val defaultCurseForgeApiKey = project.findProperty("curseforge_api_key") as? Str
 
 val projectArch: String = System.getProperty("arch", "all")
 
+/** File name under which the AstraGL Mesa library is bundled into jniLibs. */
+val AstraGLLibraryName = "libOSMesa_astragl.so"
+
 fun getKeyFromLocal(envKey: String, fileName: String? = null, default: String? = null): String {
     val key = System.getenv(envKey)
     return key ?: fileName?.let {
@@ -203,6 +206,41 @@ androidComponents {
     }
 }
 
+// AstraGL: the launcher's own Mesa build (Zink behind the OSMesa interface). Drop the artifact's
+// lib/libOSMesa.so.8 (GitHub Actions "AstraGL_<arch>") into astragl/<abi>/ and it is bundled for
+// that ABI as libOSMesa_astragl.so. ABIs without the file simply ship without AstraGL: the
+// renderer list is decided at runtime by the library's presence (see Renderers.init).
+val astraglJniLibsDir = layout.buildDirectory.dir("generated/astraglJniLibs")
+
+val prepareAstraGL by tasks.registering(Copy::class) {
+    group = "astra"
+    description = "Bundles AstraGL (astragl/<abi>/libOSMesa.so.8) as $AstraGLLibraryName"
+    from("astragl") {
+        include("**/libOSMesa.so.8")
+        rename { AstraGLLibraryName }
+    }
+    into(astraglJniLibsDir)
+    doLast {
+        val bundled = fileTree(astraglJniLibsDir) { include("**/$AstraGLLibraryName") }.files
+        if (bundled.isEmpty()) {
+            logger.lifecycle("[AstraGL] astragl/ has no <abi>/libOSMesa.so.8, the renderer will not be bundled")
+        } else {
+            logger.lifecycle("[AstraGL] bundled for: ${bundled.joinToString { it.parentFile.name }}")
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addStaticSourceDirectory(astraglJniLibsDir.get().asFile.absolutePath)
+    }
+}
+
+// The generated folder is wired in as a static jniLibs source, so the merge tasks have to wait
+// for the copy explicitly; otherwise they can run before prepareAstraGL and see nothing.
+tasks.matching { it.name.startsWith("merge") && it.name.contains("JniLibFolders") }.configureEach {
+    dependsOn(prepareAstraGL)
+}
 
 kotlin {
     compilerOptions {

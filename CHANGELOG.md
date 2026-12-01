@@ -3,6 +3,39 @@
 All notable changes to this fork are recorded here. Upstream history lives in
 the git lineage of the fork point.
 
+## Astra 1.5.1
+
+Controls:
+
+- New **Controls Opacity** slider in Settings → Controls and in the in-game
+  settings menu. It dims the whole on-screen control layout while playing
+  (0–100 %, fine tuning by long-press), without hiding it and without touching
+  the game itself. The value is stored with the other control settings, so it
+  survives restarts and applies to every version.
+- The game screen honours the same value while rendering the touch controls, so
+  the change is visible immediately, not only after reopening the world.
+- Russian strings for the new setting.
+
+Renderers:
+
+- **AstraGL** (experimental) is now part of the app: the launcher's own Mesa build
+  (Zink on top of Vulkan, presented through OSMesa) ships for `arm64-v8a`,
+  `armeabi-v7a` and `x86_64`. It is offered in the renderer list when the library
+  is bundled for the device's ABI, and Kopper Zink stays the default for new
+  installs.
+- The OSMesa bridge now hands the real `ANativeWindow` to the window-target build,
+  so Zink presents through its Kopper swapchain instead of a CPU buffer that never
+  reached the screen. The CPU readback path stays for the other OSMesa renderers,
+  which keeps Kopper Zink, GL4ES, VirGL and the others untouched.
+- Fixed three crashes on the AstraGL path that happened right after
+  `glfwMakeContextCurrent`: a 1x1 placeholder buffer used as a Vulkan surface, a
+  recursive `flush_front` through `st_context_flush`, and a NULL resource passed
+  to `tc_flush_resource` before the first draw.
+- Known limitation: on the x86_64 emulator (software Vulkan through SwiftShader)
+  AstraGL draws the Mojang splash at 28–45 fps but can stall at the end of
+  resource loading, after the last texture atlas. A real Vulkan driver is what
+  this path is built for; select Kopper Zink on an emulator.
+
 ## Astra 1.5
 
 - New home screen: a permanent navigation rail (Home, Download, Multiplayer,

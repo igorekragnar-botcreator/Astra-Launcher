@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.game.renderer
 
+import com.movtery.zalithlauncher.context.GlobalContext
+import com.movtery.zalithlauncher.game.renderer.renderers.AstraGLRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.FreedrenoRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
@@ -25,6 +27,7 @@ import com.movtery.zalithlauncher.game.renderer.renderers.NGGL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.PanfrostRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.VirGLRenderer
 import com.movtery.zalithlauncher.utils.logging.Logger
+import java.io.File
 
 private const val TAG = "Renderers"
 
@@ -55,7 +58,26 @@ object Renderers {
             FreedrenoRenderer,
             PanfrostRenderer
         )
+
+        // AstraGL is appended, not inserted first: the first entry is the renderer a fresh install
+        // falls back to (see setCurrentRenderer), and AstraGL is still experimental, so Kopper Zink
+        // stays the default. Picking AstraGL in the renderer menu stores its id and always wins.
+        if (isAstraGLAvailable()) {
+            addRenderer(AstraGLRenderer)
+        } else {
+            Logger.info(TAG, "AstraGL library (${AstraGLRenderer.LIBRARY_NAME}) is not bundled for this ABI, skipping")
+        }
     }
+
+    /**
+     * AstraGL is only offered when its native library is present in the app's native library
+     * directory. The library is bundled per ABI, so an arm32 build without it keeps the old
+     * renderer list instead of offering a renderer that would abort at GL init.
+     */
+    private fun isAstraGLAvailable(): Boolean = runCatching {
+        val nativeLibraryDir = GlobalContext.applicationContext.applicationInfo.nativeLibraryDir
+        File(nativeLibraryDir, AstraGLRenderer.LIBRARY_NAME).exists()
+    }.getOrDefault(false)
 
     /**
      * 获取当前的渲染器列表

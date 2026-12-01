@@ -968,6 +968,8 @@
     <string name="settings_control_physical_key_bind_ime_summary">Click to bind a key for invoking the input method during gameplay</string>
     <string name="settings_control_physical_key_bind_ime_bound">Bound key: %s</string>
     <string name="settings_control_physical_key_bind_ime_un_bind">Not bound</string>
+    <string name="settings_control_opacity_title">Controls Opacity</string>
+    <string name="settings_control_opacity_summary">Dim the whole on-screen control layout while playing</string>
     <string name="settings_control_mouse_physical_mouse_mode_title">Physical Mouse</string>
     <string name="settings_control_mouse_physical_mouse_mode_summary">When a physical mouse is connected, disable the virtual mouse pointer and use the system mouse pointer for control</string>
     <string name="settings_control_mouse_physical_mouse_warning">If your device interprets a physical mouse right-click as "Back" or middle-click as "Home", go to System Settings &gt; Developer Options and enable "Disable Permission Monitoring"; this will likely resolve the issue.</string>

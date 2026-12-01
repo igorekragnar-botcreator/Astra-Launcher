@@ -391,6 +391,8 @@
     <string name="settings_game_log_text_size_summary">Настроить размер текста на экране логов</string>
     <string name="settings_game_log_buffer_flush_interval_title">Интервал обновления буфера логов</string>
     <string name="settings_game_log_buffer_flush_interval_summary">Установить, как часто обновляется буфер логов. Слишком частое или редкое обновление может повлиять на производительность</string>
+    <string name="settings_control_opacity_title">Прозрачность управления</string>
+    <string name="settings_control_opacity_summary">Затемняет всю раскладку управления на экране во время игры</string>
     <string name="settings_control_mouse_physical_mouse_mode_title">При подключении мыши использовать системный курсор</string>
     <string name="settings_control_mouse_physical_mouse_mode_summary">При подключении физической мыши курсор в игре заменяется на системный</string>
     <string name="settings_control_mouse_physical_mouse_warning">Если ваше устройство интерпретирует правый клик физической мыши как «Назад» или средний клик как «Домой», вы можете перейти в Настройки системы &gt; Параметры разработчика и включить «Отключить мониторинг разрешений», это, вероятно, решит проблему.</string>

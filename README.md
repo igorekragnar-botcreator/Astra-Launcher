@@ -31,7 +31,9 @@ Downloads: **[Releases](https://github.com/igorekragnar-botcreator/Astra-Launche
   authlib-injector accounts still work
 - Version install from the official Mojang manifest, with parallel download and
   SHA1 verification
-- Renderer options (gl4es, ANGLE, Zink, VirGL) from the upstream plugin ecosystem
+- Renderer options (gl4es, ANGLE, Zink, VirGL) from the upstream plugin ecosystem,
+  plus **AstraGL** (experimental): the launcher's own Mesa build, Zink over Vulkan
+  presented through OSMesa, built for `arm64-v8a`, `armeabi-v7a` and `x86_64`
 - Virtual mouse, joystick, gyroscope, gamepad support; control layout editor
 - Terracotta multiplayer rooms, mod loader installs (Forge/Fabric/NeoForge/OptiFine/Quilt)
 - Astra design system: deep indigo canvas, aurora accents, animated starfield,

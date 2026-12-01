@@ -431,6 +431,25 @@ fun ControlSettingsScreen(
                         .fillMaxWidth()
                         .offset { IntOffset(x = 0, y = yOffset.roundToPx()) }
                 ) {
+                    IntSliderSettingsCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        position = CardPosition.Single,
+                        unit = AllSettings.controlsOpacity,
+                        title = stringResource(R.string.settings_control_opacity_title),
+                        summary = stringResource(R.string.settings_control_opacity_summary),
+                        valueRange = AllSettings.controlsOpacity.floatRange,
+                        suffix = "%",
+                        fineTuningControl = true
+                    )
+                }
+            }
+
+            AnimatedItem(scope) { yOffset ->
+                SettingsCardColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(x = 0, y = yOffset.roundToPx()) }
+                ) {
                     //检查陀螺仪是否可用
                     val context = LocalContext.current
                     val isGyroscopeAvailable = remember(context) {
