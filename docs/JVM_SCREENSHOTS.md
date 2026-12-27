@@ -1,0 +1,73 @@
+# Current Compose screens on the JVM
+
+This harness renders the **production** `LauncherScreen`, `DownloadScreen`,
+`VersionSettingsScreen` and `SettingsScreen` composables with Robolectric 4.18.1
+native Android graphics. It needs no phone, emulator, KVM or application secrets.
+Dependencies are `testImplementation` only. Production UI and GPL attributions
+are untouched.
+
+## Regenerate
+
+Prerequisites are the project's normal Android build requirements: JDK 21,
+Android SDK (compile SDK 37.2, licenses accepted), network access for the first
+Gradle/Robolectric dependency download, and initialized Git submodules.
+On the prepared worker these are installed under `/opt`.
+
+From the repository root:
+
+```sh
+export JAVA_HOME=/opt/jdk21
+export ANDROID_HOME=/opt/android-sdk
+export PATH="$JAVA_HOME/bin:$PATH"
+bash gradlew --no-daemon --max-workers=1 \
+  '-Dorg.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8' \
+  -Pkotlin.compiler.execution.strategy=in-process \
+  :ZalithLauncher:testDebugUnitTest --rerun \
+  --tests 'com.movtery.zalithlauncher.screenshots.CurrentScreenshotsTest'
+```
+
+`--rerun` reruns this test task even if Gradle has cached its previous result.
+The four PNGs are written to
+`ZalithLauncher/build/screenshots/current/`:
+
+| File | State |
+| --- | --- |
+| `home.png` | Fresh installation: no accounts or installed versions |
+| `download.png` | Versions tab, deterministic five-release fixture |
+| `version-settings.png` | Version settings / Overview for fixture 1.21.4 |
+| `settings.png` | Settings / Renderer, built-in renderer and driver registries |
+
+JUnit XML and HTML reports are under `ZalithLauncher/build/test-results/` and
+`ZalithLauncher/build/reports/tests/`.
+
+## What is real, and what is a fixture
+
+- Russian locale, dark app theme, landscape **960 × 432 dp**, xxhdpi:
+  PNGs are **2880 × 1296 px**. Robolectric Android API 35 is pinned independently
+  of the app's compile SDK. Animations advance by 3000 virtual milliseconds.
+- The actual app theme, layouts, text resources, icons, nested navigation and
+  Compose rendering are used. This is not a web recreation or hand-drawn mockup.
+- The harness starts a plain `ComponentActivity`, not `MainActivity` or the
+  native-initializing `ZLApplication`. It supplies global context and app paths,
+  and initializes the production renderer/driver registries. It renders screen
+  contents, **not** Android system bars or the outer main-activity navigation.
+- MMKV's one-argument factory and string read are shadowed with an empty
+  read-only store. The favorites repository is marked loaded and empty through
+  its state delegate. Native MMKV, the Rust game engine, GPU drivers and game
+  processes are not loaded or exercised.
+- The download repository receives a fixed manifest before composition. IDs
+  are representative 1.21 releases; all dates intentionally use the same fixture
+  timestamp. URLs use `example.invalid`. No live catalog, downloads or account
+  requests are needed.
+- The version-settings fixture has a real temporary version directory and
+  `VersionInfo`, not a usable Minecraft installation.
+
+These are visual baselines, not end-to-end phone tests. They do not establish
+that Minecraft launches, backups restore, crash recovery works, touch/keyboard
+input is correct, or every settings tab fits. Existing clipping/truncation is
+preserved, not corrected by this tooling.
+
+The baseline tree includes the three 1.6 feature PRs (`c4182a8`). The four
+requested captures do **not** show the per-world backup menu or crash-cause
+activity; those still need dedicated states/fixtures (and real-device flow
+checks). The redesign must retain those features and all original credits.
