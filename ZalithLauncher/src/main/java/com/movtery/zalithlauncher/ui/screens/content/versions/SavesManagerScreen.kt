@@ -42,10 +42,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -57,6 +57,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,8 +88,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_SAVE_SEED
-import com.movtery.zalithlauncher.game.download.jvm_server.listBlockingProcesses
 import com.movtery.zalithlauncher.coroutine.TaskSystem
+import com.movtery.zalithlauncher.game.download.jvm_server.listBlockingProcesses
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfo
@@ -269,6 +270,7 @@ fun SavesManagerScreen(
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
     val context = LocalContext.current
+    val closeGameMessage = stringResource(R.string.world_backups_close_game)
     if (!version.isValid()) {
         backToMainScreen()
         return
@@ -312,7 +314,10 @@ fun SavesManagerScreen(
             when (viewModel.savesState) {
                 is LoadingState.None -> {
                     var savesOperation by remember { mutableStateOf<SavesOperation>(SavesOperation.None) }
+                    var operationRunning by remember { mutableStateOf(false) }
                     fun runProgress(task: () -> Unit) {
+                        if (operationRunning) return
+                        operationRunning = true
                         operationScope.launch(Dispatchers.IO) {
                             savesOperation = SavesOperation.Progress
                             try {
@@ -325,6 +330,7 @@ fun SavesManagerScreen(
                                     message = androidText(R.string.world_backups_operation_failed, e.message ?: e.toString())
                                 ))
                             } finally {
+                                operationRunning = false
                                 savesOperation = SavesOperation.None
                                 viewModel.refresh()
                             }
@@ -353,7 +359,7 @@ fun SavesManagerScreen(
                                     savesDir,
                                     ensureGameStopped = {
                                         check(listBlockingProcesses(context).isEmpty()) {
-                                            context.getString(R.string.world_backups_close_game)
+                                            closeGameMessage
                                         }
                                     }
                                 ).restore(saveData.saveFile, archive)
@@ -1047,7 +1053,7 @@ private fun SaveOperation(
                 onDismissRequest = { updateOperation(SavesOperation.None) },
                 title = { Text(stringResource(R.string.world_backups_title)) },
                 text = {
-                    Column {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(stringResource(R.string.world_backups_restore_help))
                         when {
                             loadFailed -> Text(stringResource(R.string.world_backups_failed))

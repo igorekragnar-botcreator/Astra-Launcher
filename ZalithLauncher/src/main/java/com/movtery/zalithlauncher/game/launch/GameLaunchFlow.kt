@@ -41,7 +41,6 @@ import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.saves.WorldBackups
-import kotlinx.coroutines.ensureActive
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
 import com.movtery.zalithlauncher.game.version.mod.AllModReader
@@ -56,6 +55,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 
 private const val TAG = "GameLaunchFlow"
@@ -226,8 +226,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                                 context.getString(R.string.world_backups_close_game)
                             }
                         }
-                    )
-                        .backupAll { coroutine.ensureActive() }
+                    ).backupAll { coroutine.ensureActive() }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
