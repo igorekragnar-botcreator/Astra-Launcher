@@ -205,6 +205,30 @@ class ErrorActivity : BaseAppCompatActivity() {
                         shareLogs = logExists,
                         canUpload = viewModel.canUpload,
                         canRestart = canRestart,
+                        canRecover = heapFix != null && crash?.launchConfig != null && canRestart,
+                        recoveryEnabled = !recoveryStarted,
+                        onRecoverClick = {
+                            val target = heapFix
+                            val config = crash?.launchConfig
+                            if (target != null && config != null && !recoveryStarted) {
+                                recoveryStarted = true
+                                recoveryFailed = false
+                                // Never launch a second JVM in this process.
+                                try {
+                                    ProcessPhoenix.triggerRebirth(
+                                        this@ErrorActivity,
+                                        recoveryLaunchIntent(this@ErrorActivity, LaunchConfig(
+                                            config.version, config.account,
+                                            recoveryHeapMb = target,
+                                            recoveryAttempted = true
+                                        ))
+                                    )
+                                } catch (_: Exception) {
+                                    recoveryFailed = true
+                                    // Do not allow repeated attempts from this crash.
+                                }
+                            }
+                        },
                         onShareLogsClick = {
                             if (logExists) {
                                 shareFile(this@ErrorActivity, logFile)
@@ -227,7 +251,7 @@ class ErrorActivity : BaseAppCompatActivity() {
                                     if (!diagnosisReady) R.string.crash_help_checking
                                     else CrashRecovery.causeString(diagnosis?.kind)
                                 ),
-                                style = MaterialTheme.typography.titleMedium
+                                style = MaterialTheme.typography.displaySmall
                             )
                             if (diagnosisReady) Text(
                                 text = stringResource(CrashRecovery.adviceString(diagnosis?.kind)),
@@ -240,29 +264,6 @@ class ErrorActivity : BaseAppCompatActivity() {
                                     text = stringResource(R.string.crash_help_heap_change, target),
                                     style = MaterialTheme.typography.bodyMedium
                                 )
-                                Button(
-                                    enabled = !recoveryStarted,
-                                    onClick = {
-                                        recoveryStarted = true
-                                        recoveryFailed = false
-                                        // Never launch a second JVM in this process.
-                                        try {
-                                            ProcessPhoenix.triggerRebirth(
-                                                this@ErrorActivity,
-                                                recoveryLaunchIntent(this@ErrorActivity, LaunchConfig(
-                                                    config.version, config.account,
-                                                    recoveryHeapMb = target,
-                                                    recoveryAttempted = true
-                                                ))
-                                            )
-                                        } catch (_: Exception) {
-                                            recoveryFailed = true
-                                            // Do not allow repeated attempts from this crash.
-                                        }
-                                    }
-                                ) {
-                                    Text(stringResource(R.string.crash_help_fix_restart))
-                                }
                             }
                             if (config?.recoveryAttempted == true) Text(
                                 stringResource(R.string.crash_help_already_tried)
