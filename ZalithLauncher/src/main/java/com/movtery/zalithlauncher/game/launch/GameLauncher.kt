@@ -119,8 +119,13 @@ class GameLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
-        if (!Renderers.isCurrentRendererValid()) {
-            Renderers.setCurrentRenderer(version.getRenderer())
+        // A prior screen/launch may have left a valid but incompatible selection cached.
+        // Always resolve against this launch's Minecraft version before loading native code.
+        Renderers.setCurrentRenderer(
+            version.getRenderer(), minecraftVersion = version.getVersionInfo()?.minecraftVersion
+        )
+        check(Renderers.isCurrentRendererValid()) {
+            "No compatible renderer is installed for this Minecraft version."
         }
 
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
