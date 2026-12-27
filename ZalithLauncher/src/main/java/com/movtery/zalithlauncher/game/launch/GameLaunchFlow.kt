@@ -273,10 +273,6 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 icon = R.drawable.ic_rocket_launch_filled,
                 title = androidText(R.string.main_launch_game)
             ) { _ ->
-                currentCoroutineContext().ensureActive()
-                check(listBlockingProcesses(context).isEmpty()) {
-                    context.getString(R.string.world_backups_close_game)
-                }
                 runGame(context, version, account)
                 exitActivity()
             }
