@@ -377,13 +377,25 @@ class MainActivity : BaseAppCompatActivity() {
                     val flow = launchFlow
                     if (flow != null) {
                         val launchTasks by flow.tasksFlow.collectAsStateWithLifecycle()
-                        TitleTaskFlowDialog(
-                            title = stringResource(R.string.main_launch_game),
-                            tasks = launchTasks,
-                            onCancel = {
-                                launchGameViewModel.cancel()
-                            }
-                        )
+                        val backupFailure by flow.backupFailure.collectAsStateWithLifecycle()
+                        val failure = backupFailure
+                        if (failure != null) {
+                            SimpleAlertDialog(
+                                title = stringResource(R.string.world_backups_failed),
+                                text = stringResource(R.string.world_backups_launch_choice, failure.reason),
+                                confirmText = stringResource(R.string.world_backups_launch_without),
+                                onConfirm = { flow.launchWithoutBackup() },
+                                onDismiss = { launchGameViewModel.cancel() }
+                            )
+                        } else {
+                            TitleTaskFlowDialog(
+                                title = stringResource(R.string.main_launch_game),
+                                tasks = launchTasks,
+                                onCancel = {
+                                    launchGameViewModel.cancel()
+                                }
+                            )
+                        }
                     }
                 }
 
