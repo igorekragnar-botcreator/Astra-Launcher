@@ -18,6 +18,15 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -45,32 +54,18 @@ fun DefaultSwitch(
     colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource? = null
 ) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        modifier = modifier,
-        enabled = enabled,
-        thumbContent = {
-            val rotation by animateFloatAsState(
-                if (checked) 0.0f else -(180.0f)
-            )
-            Crossfade(
-                modifier = Modifier.rotate(rotation),
-                targetState = checked
-            ) {
-                Icon(
-                    modifier = Modifier.size(16.dp),
-                    painter = painterResource(
-                        if (it) R.drawable.ic_check else R.drawable.ic_close
-                    ),
-                    contentDescription = null,
-                    tint = colors.trackColor(enabled, checked)
-                )
-            }
-        },
-        colors = colors,
-        interactionSource = interactionSource
-    )
+    val source = interactionSource ?: remember { MutableInteractionSource() }
+    Box(modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+        .toggleable(value = checked, enabled = enabled, role = Role.Switch,
+            interactionSource = source, indication = null, onValueChange = onCheckedChange),
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp, 28.dp).background(colors.trackColor(enabled, checked), StepShape(steps = 1))) {
+            Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart)
+                .padding(horizontal = 4.dp).size(20.dp)
+                .background(if (checked) colors.checkedThumbColor else colors.uncheckedThumbColor,
+                    StepShape(steps = 1)).alpha(if (enabled) 1f else .38f))
+        }
+    }
 }
 
 /**

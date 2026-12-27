@@ -55,6 +55,7 @@ private fun sora(
     fontWeight = weight,
     fontSize = fontSize.sp,
     lineHeight = lineHeight.sp,
+    fontFeatureSettings = "tnum",
     letterSpacing = letterSpacing.sp
 )
 
@@ -68,22 +69,23 @@ private fun geist(
     fontWeight = weight,
     fontSize = fontSize.sp,
     lineHeight = lineHeight.sp,
+    fontFeatureSettings = "tnum",
     letterSpacing = letterSpacing.sp
 )
 
 val AppTypography = Typography(
     displayLarge = sora(40, 42, FontWeight.SemiBold, -0.6),
     displayMedium = sora(45, 52, FontWeight.SemiBold, -0.4),
-    displaySmall = sora(36, 44, FontWeight.SemiBold, -0.3),
+    displaySmall = sora(36, 38, FontWeight.SemiBold, -0.5),
     headlineLarge = sora(32, 40, FontWeight.SemiBold, -0.25),
     headlineMedium = sora(28, 36, FontWeight.SemiBold, -0.2),
     headlineSmall = sora(28, 30, FontWeight.SemiBold, -0.3),
-    titleLarge = sora(22, 28, FontWeight.SemiBold, 0.0),
-    titleMedium = sora(16, 24, FontWeight.SemiBold, 0.15),
+    titleLarge = sora(22, 26, FontWeight.SemiBold, -0.2),
+    titleMedium = sora(16, 20, FontWeight.SemiBold, 0.0),
     titleSmall = sora(14, 20, FontWeight.Medium, 0.1),
-    bodyLarge = geist(16, 24, FontWeight.Normal, 0.5),
-    bodyMedium = geist(14, 20, FontWeight.Normal, 0.25),
-    bodySmall = geist(12, 16, FontWeight.Normal, 0.4),
+    bodyLarge = geist(15, 20, FontWeight.SemiBold, 0.0),
+    bodyMedium = geist(14, 20, FontWeight.Medium, 0.0),
+    bodySmall = geist(13, 18, FontWeight.Medium, 0.0),
     labelLarge = geist(14, 20, FontWeight.Medium, 0.1),
     labelMedium = geist(12, 16, FontWeight.Medium, 0.5),
     labelSmall = geist(12, 16, FontWeight.Medium, 0.5)

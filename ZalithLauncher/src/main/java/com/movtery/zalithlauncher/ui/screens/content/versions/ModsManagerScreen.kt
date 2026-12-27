@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -52,7 +54,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -1172,7 +1173,7 @@ private fun ModItemLayout(
         ) {
             //模组的封面图标
             ModIcon(
-                modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                modifier = Modifier.clip(shape = StepShape()),
                 mod = mod,
                 iconSize = 48.dp
             )

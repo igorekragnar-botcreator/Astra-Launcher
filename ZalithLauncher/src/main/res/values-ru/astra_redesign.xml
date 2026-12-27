@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="horizon_search_settings" tools:ignore="MissingTranslation">Найти настройку</string>
+    <string name="horizon_search_empty" tools:ignore="MissingTranslation">Ничего не найдено. Попробуйте другое слово.</string>
+    <string name="horizon_open_section" tools:ignore="MissingTranslation">Открыть раздел настроек</string>
+    <string name="horizon_filters" tools:ignore="MissingTranslation">Поиск и фильтры</string>
+    <string name="horizon_hide_filters" tools:ignore="MissingTranslation">Скрыть фильтры</string>
+    <string name="horizon_preview_hint" tools:ignore="MissingTranslation">Выберите проект для просмотра</string>
+    <string name="horizon_choose_version" tools:ignore="MissingTranslation">Выбрать версию и установить</string>
+    <string name="horizon_dependency_hint" tools:ignore="MissingTranslation">На странице проекта выберите подходящую версию. Зависимости и папка установки проверяются перед загрузкой.</string>
+    <string name="horizon_launch_busy" tools:ignore="MissingTranslation">Подготовка…</string>
+    <string name="horizon_move_left" tools:ignore="MissingTranslation">Переместить влево</string>
+    <string name="horizon_move_right" tools:ignore="MissingTranslation">Переместить вправо</string>
+    <string name="horizon_back">← Горизонт</string>
+    <string name="horizon_add_account">Добавить аккаунт</string>
+    <string name="horizon_no_versions">Версий пока нет</string>
+    <string name="horizon_empty_description">Выберите мир для нового путешествия</string>
+    <string name="horizon_all_versions">Все версии</string>
+    <string name="horizon_download_version">Скачать версию</string>
+    <string name="horizon_configure">"⚙  Настроить"</string>
+    <string name="horizon_worlds">"▣  Миры"</string>
+    <string name="horizon_mods">"▤  Моды"</string>
+    <string name="horizon_cards_servers">Карточки и серверы</string>
+    <string name="horizon_nav_home">"⌂  Главная"</string>
+    <string name="horizon_nav_catalog">"▤  Каталог"</string>
+    <string name="horizon_nav_network">"⌗  Сеть"</string>
+    <string name="horizon_nav_settings">"⚙  Настройки"</string>
+    <string name="horizon_files">Файлы</string>
+    <string name="horizon_tasks">Задачи</string>
+    <string name="horizon_play">"✦  Играть"</string>
+    <string name="horizon_decrease" tools:ignore="MissingTranslation">Уменьшить</string>
+    <string name="horizon_increase" tools:ignore="MissingTranslation">Увеличить</string>
+    <string name="horizon_motion" tools:ignore="MissingTranslation">Астра: Горизонт</string>
+</resources>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="horizon_search_settings" tools:ignore="MissingTranslation">Search settings</string>
+    <string name="horizon_search_empty" tools:ignore="MissingTranslation">Nothing found. Try another word.</string>
+    <string name="horizon_open_section" tools:ignore="MissingTranslation">Open settings section</string>
+    <string name="horizon_filters" tools:ignore="MissingTranslation">Search and filters</string>
+    <string name="horizon_hide_filters" tools:ignore="MissingTranslation">Hide filters</string>
+    <string name="horizon_preview_hint" tools:ignore="MissingTranslation">Select a project to preview</string>
+    <string name="horizon_choose_version" tools:ignore="MissingTranslation">Choose version and install</string>
+    <string name="horizon_dependency_hint" tools:ignore="MissingTranslation">Choose a compatible version on the project page. Dependencies and the installation folder are checked before download.</string>
+    <string name="horizon_launch_busy" tools:ignore="MissingTranslation">Preparing…</string>
+    <string name="horizon_move_left" tools:ignore="MissingTranslation">Move left</string>
+    <string name="horizon_move_right" tools:ignore="MissingTranslation">Move right</string>
+    <string tools:ignore="MissingTranslation" name="horizon_back">← Horizon</string>
+    <string tools:ignore="MissingTranslation" name="horizon_add_account">Add account</string>
+    <string tools:ignore="MissingTranslation" name="horizon_no_versions">No versions yet</string>
+    <string tools:ignore="MissingTranslation" name="horizon_empty_description">Choose a world for a new journey</string>
+    <string tools:ignore="MissingTranslation" name="horizon_all_versions">All versions</string>
+    <string tools:ignore="MissingTranslation" name="horizon_download_version">Download version</string>
+    <string tools:ignore="MissingTranslation" name="horizon_configure">"⚙  Configure"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_worlds">"▣  Worlds"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_mods">"▤  Mods"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_cards_servers">Cards and servers</string>
+    <string tools:ignore="MissingTranslation" name="horizon_nav_home">"⌂  Home"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_nav_catalog">"▤  Catalog"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_nav_network">"⌗  Network"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_nav_settings">"⚙  Settings"</string>
+    <string tools:ignore="MissingTranslation" name="horizon_files">Files</string>
+    <string tools:ignore="MissingTranslation" name="horizon_tasks">Tasks</string>
+    <string tools:ignore="MissingTranslation" name="horizon_play">"✦  Play"</string>
+    <string name="horizon_decrease" tools:ignore="MissingTranslation">Decrease</string>
+    <string name="horizon_increase" tools:ignore="MissingTranslation">Increase</string>
+    <string name="horizon_motion" tools:ignore="MissingTranslation">Astra Horizon</string>
+</resources>

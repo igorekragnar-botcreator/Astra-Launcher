@@ -1,5 +1,7 @@
 package com.movtery.zalithlauncher.ui.components
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.LocalTextStyle
@@ -48,20 +49,10 @@ fun rememberButtonPosShape(
 ): Shape {
     return remember(position, outerShape, outerShapePressed, innerShape, innerShapePressed) {
         when (position) {
-            ButtonPosition.Top -> RoundedCornerShape(
-                topStart = outerShape,
-                topEnd = outerShape,
-                bottomStart = innerShape,
-                bottomEnd = innerShape
-            )
-            ButtonPosition.Middle -> RoundedCornerShape(innerShape)
-            ButtonPosition.Bottom -> RoundedCornerShape(
-                topStart = innerShape,
-                topEnd = innerShape,
-                bottomStart = outerShape,
-                bottomEnd = outerShape
-            )
-            ButtonPosition.Single -> RoundedCornerShape(outerShape)
+            ButtonPosition.Top -> StepShape()
+            ButtonPosition.Middle -> StepShape()
+            ButtonPosition.Bottom -> StepShape()
+            ButtonPosition.Single -> StepShape()
         }
     }
 }
@@ -90,6 +81,7 @@ private fun PositionButtonBase(
             modifier = modifier.semantics { role = Role.Button },
             shape = shape,
             onClick = onClick,
+            enabled = enabled,
             color = containerColor,
             contentColor = contentColor,
             tonalElevation = 0.dp,
@@ -98,7 +90,7 @@ private fun PositionButtonBase(
         ) {
             Row(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = ButtonDefaults.MinHeight)
+                    .defaultMinSize(minHeight = 48.dp)
                     .padding(contentPadding)
                     .alpha(if (enabled) 1f else DisabledAlpha),
                 horizontalArrangement = Arrangement.Center,

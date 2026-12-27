@@ -1547,21 +1547,4 @@
 
     <!-- Horizon home and shared bottom navigation.
          English fallback outside Russian, matching crash_help/world_backups policy. -->
-    <string tools:ignore="MissingTranslation" name="horizon_back">← Horizon</string>
-    <string tools:ignore="MissingTranslation" name="horizon_add_account">Add account</string>
-    <string tools:ignore="MissingTranslation" name="horizon_no_versions">No versions yet</string>
-    <string tools:ignore="MissingTranslation" name="horizon_empty_description">Choose a world for a new journey</string>
-    <string tools:ignore="MissingTranslation" name="horizon_all_versions">All versions</string>
-    <string tools:ignore="MissingTranslation" name="horizon_download_version">Download version</string>
-    <string tools:ignore="MissingTranslation" name="horizon_configure">"⚙  Configure"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_worlds">"▣  Worlds"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_mods">"▤  Mods"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_cards_servers">Cards and servers</string>
-    <string tools:ignore="MissingTranslation" name="horizon_nav_home">"⌂  Home"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_nav_catalog">"▤  Catalog"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_nav_network">"⌗  Network"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_nav_settings">"⚙  Settings"</string>
-    <string tools:ignore="MissingTranslation" name="horizon_files">Files</string>
-    <string tools:ignore="MissingTranslation" name="horizon_tasks">Tasks</string>
-    <string tools:ignore="MissingTranslation" name="horizon_play">"✦  Play"</string>
 </resources>

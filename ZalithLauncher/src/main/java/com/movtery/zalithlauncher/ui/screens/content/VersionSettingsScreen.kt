@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import com.movtery.zalithlauncher.ui.components.WordTabs
+
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -116,12 +118,12 @@ fun VersionSettingsScreen(
             screenKey = key,
             currentKey = backScreenViewModel.mainScreen.currentKey
         ) { isVisible ->
-            Row(modifier = Modifier.fillMaxSize()) {
-                TabMenu(
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (key.currentKey != NormalNavKey.Versions.OverView) TabMenu(
                     isVisible = isVisible,
                     backStack = key.backStack,
                     versionsScreenKey = key.currentKey,
-                    modifier = Modifier.fillMaxHeight()
+                    modifier = Modifier.fillMaxWidth()
                 )
 
                 NavigationUI(
@@ -175,55 +177,12 @@ private fun TabMenu(
     versionsScreenKey: TitledNavKey?,
     modifier: Modifier = Modifier
 ) {
-    val xOffset by swapAnimateDpAsState(
-        targetValue = (-40).dp,
-        swapIn = isVisible,
-        isHorizontal = true
+    WordTabs(
+        labels = settingItems.map { stringResource(it.textRes) },
+        selectedIndex = settingItems.indexOfFirst { versionsScreenKey == it.key },
+        onSelect = { backStack.navigateOnce(settingItems[it].key) },
+        modifier = modifier.padding(horizontal = 24.dp)
     )
-
-    val scrollState = rememberScrollState()
-    Column(
-        modifier = modifier
-            .fadeEdge(scrollState)
-            .width(IntrinsicSize.Min)
-            .padding(start = 8.dp)
-            .offset { IntOffset(x = xOffset.roundToPx(), y = 0) }
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.height(12.dp))
-        settingItems.forEach { item ->
-            if (item.division) {
-                HorizontalDivider(
-                    modifier = Modifier
-                        .padding(vertical = 12.dp)
-                        .fillMaxWidth(0.4f)
-                        .alpha(0.4f),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            }
-
-            NavigationRailItem(
-                selected = versionsScreenKey === item.key,
-                onClick = {
-                    backStack.navigateOnce(item.key)
-                },
-                icon = {
-                    item.icon()
-                },
-                label = {
-                    Text(
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        text = stringResource(item.textRes),
-                        maxLines = 1,
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-        }
-    }
 }
 
 @Composable
@@ -261,6 +220,7 @@ private fun NavigationUI(
             entryProvider = entryProvider {
                 entry<NormalNavKey.Versions.OverView> {
                     VersionOverViewScreen(
+                        onNavigate = { key.backStack.navigateOnce(it) },
                         mainScreenKey = mainScreenKey,
                         versionsScreenKey = versionsScreenKey,
                         backToMainScreen = backToMainScreen,

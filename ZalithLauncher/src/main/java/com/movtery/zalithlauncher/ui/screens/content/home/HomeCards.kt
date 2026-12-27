@@ -18,11 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,7 +48,7 @@ class SystemCard(val id: String, val content: @Composable () -> Unit)
 /**
  * 用户卡片图标的圆角
  */
-val CardIconShape = RoundedCornerShape(percent = 28)
+val CardIconShape = StepShape()
 
 /**
  * 主页卡片注册表

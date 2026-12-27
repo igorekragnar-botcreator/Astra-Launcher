@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.assets.download
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -599,7 +600,7 @@ private fun ProjectInfo(
                             ) {
                                 ShimmerBox(
                                     modifier = Modifier
-                                        .clip(shape = RoundedCornerShape(10.dp))
+                                        .clip(shape = StepShape())
                                         .size(72.dp)
                                 )
                                 Column(
@@ -612,14 +613,14 @@ private fun ProjectInfo(
                                         modifier = Modifier
                                             .fillMaxWidth(0.6f)
                                             .height(20.dp)
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(StepShape())
                                     )
                                     //简介
                                     ShimmerBox(
                                         modifier = Modifier
                                             .fillMaxWidth(0.9f)
                                             .height(16.dp)
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(StepShape())
                                     )
                                 }
                             }
@@ -650,7 +651,7 @@ private fun ProjectInfo(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 AssetsIcon(
-                                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                                    modifier = Modifier.clip(shape = StepShape()),
                                     size = 72.dp,
                                     iconUrl = iconUrl
                                 )

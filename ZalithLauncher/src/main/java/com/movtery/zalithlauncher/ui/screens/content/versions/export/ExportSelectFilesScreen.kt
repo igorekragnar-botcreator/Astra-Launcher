@@ -123,6 +123,7 @@ fun ExportSelectFilesScreen(
             )
 
             Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                 modifier = Modifier.padding(all = 12.dp),
                 onClick = onFinish,
                 enabled = !isSelectingFolder && selectedFiles

@@ -111,6 +111,7 @@ fun <E> getSwapAnimateTween(
     delayMillis: Int = 0
 ): FiniteAnimationSpec<E> {
     val adjustedDelayMillis = getAdjustedDelayMillis(delayMillis)
+    if (AllSettings.launcherAnimateExtent.state == 0) return snap()
     return if (swapIn) {
         when (AllSettings.launcherSwapAnimateType.state) {
             TransitionAnimationType.CLOSE -> snap()
@@ -135,6 +136,7 @@ fun getTargetValueByAmplitude(
     targetValue: Dp,
     amplitude: Int = 5
 ): Dp {
+    if (amplitude <= 0) return 0.dp
     val safeAmplitude = amplitude.coerceIn(0, 10)
 
     val minScale = 0.5f

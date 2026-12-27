@@ -126,3 +126,26 @@ reuse, LRU eviction and a 30-change bounded-cache loop. This is **not** a memory
 GPU or frame-time measurement on a 3 GB phone. No animation is implemented in
 this checkpoint; animation settings/accessibility and real-device stress checks
 are still required before completing handoff step 2.
+
+
+## 1.7 production Horizon captures
+
+The current harness also covers 640×360, 800×360 (font scale 1.3) and
+1000×450 landscape home layouts, localized settings search and its empty result,
+the production catalogue preview pane, and stepped switch/slider/button semantics.
+New files include `home-640.png`, `home-800-font130.png`, `home-1000.png`,
+`catalogue-preview.png`, `settings-search.png` and `stepped-controls.png`.
+
+The preview fixture supplies only metadata. Both its title and install action
+return that same project to the production navigation callback; they do not bypass
+the project/version/dependency chooser. The control test checks native toggle
+semantics, a disabled button, and a 24/100 slider value despite 20 visual cells.
+The order tests cover row/column mapping, missing and duplicate records, bounded
+keyboard reorder and preservation of the old snapshot.
+
+These captures are not a full phone-flow recording. They do not verify real
+cutouts/system bars, TalkBack speech or hardware gamepad focus, renderer/GPU
+performance, account login, multiplayer sessions, downloads or Minecraft startup.
+Legacy cards/servers remain available from the home action rather than losing
+their binding/settings/ping features. Full accordion server migration, drag reorder
+and shared-bounds scene transitions remain follow-up design work.

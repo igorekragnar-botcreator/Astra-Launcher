@@ -25,6 +25,10 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.unit.dp
+import com.movtery.zalithlauncher.utils.animation.getAdjustedDelayMillis
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.NavBackStack
@@ -121,17 +125,21 @@ fun rememberSwapTween(): FiniteAnimationSpec<Float> {
 fun <T : Any> rememberTransitionSpec(): AnimatedContentTransitionScope<Scene<T>>.() -> ContentTransform {
     val type = AllSettings.launcherSwapAnimateType.state
     val speed = AllSettings.launcherAnimateSpeed.state
-    return remember(type, speed) {
-        val tween: FiniteAnimationSpec<Float> = when (type) {
-            TransitionAnimationType.CLOSE -> snap()
-            else -> tween(durationMillis = (getAnimateSpeed() / 5) * 2)
-        }
-
+    val extent = AllSettings.launcherAnimateExtent.state
+    return remember(type, speed, extent) {
+        val duration = if (type == TransitionAnimationType.CLOSE || extent == 0) 0
+            else if (type == TransitionAnimationType.HORIZON) getAdjustedDelayMillis(120)
+            else (getAnimateSpeed() / 5) * 2
+        val fade: FiniteAnimationSpec<Float> = if (duration == 0) snap() else tween(durationMillis = duration);
         {
-            ContentTransform(
-                fadeIn(animationSpec = tween),
-                fadeOut(animationSpec = tween),
-            )
+            val enter = fadeIn(animationSpec = fade)
+            val exit = fadeOut(animationSpec = fade)
+            if (type == TransitionAnimationType.HORIZON && duration > 0) {
+                ContentTransform(
+                    enter + slideInVertically(tween(duration)) { minOf(it / 20, 12 * extent) },
+                    exit + slideOutVertically(tween(duration)) { -minOf(it / 20, 12 * extent) }
+                )
+            } else ContentTransform(enter, exit)
         }
     }
 }

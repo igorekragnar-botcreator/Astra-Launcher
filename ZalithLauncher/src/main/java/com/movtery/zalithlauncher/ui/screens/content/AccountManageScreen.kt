@@ -107,7 +107,7 @@ import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 
 /**
  * 封装账号界面 UI 交互的回调函数
- * 
+ *
  * @property onIntent 发送 MVI Intent 到 ViewModel
  * @property openLink 打开外部链接
  * @property backToMainScreen 返回主界面
@@ -226,25 +226,13 @@ private fun AccountManageContent(
     operationUiState: AccountManageViewModel.OperationUiState,
     actions: AccountActions,
 ) {
-    Row(
-        modifier = Modifier.fillMaxSize()
-    ) {
-        ActionsLayout(
-            isVisible = isVisible,
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(all = 12.dp)
-                .weight(3f),
-            currentAccount = profileUiState.currentAccount,
-            actions = actions
-        )
-
+    Row(modifier = Modifier.fillMaxSize()) {
         AccountsLayout(
             isVisible = isVisible,
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(top = 12.dp, end = 12.dp, bottom = 12.dp)
-                .weight(7f),
+                .padding(start = 36.dp, top = 12.dp, end = 12.dp, bottom = 12.dp)
+                .weight(6.5f),
             accounts = profileUiState.accounts,
             currentAccount = profileUiState.currentAccount,
             accountOperation = operationUiState.accountOp,
@@ -253,6 +241,17 @@ private fun AccountManageContent(
             accountCapes = profileUiState.accountCapeOpMap,
             actions = actions
         )
+        ActionsLayout(
+            isVisible = isVisible,
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(top = 12.dp, end = 36.dp, bottom = 12.dp)
+                .weight(3.5f),
+            currentAccount = profileUiState.currentAccount,
+            actions = actions
+        )
+
+
     }
 
     LoginMenuOperation(loginUiState.menuOp, actions, profileUiState.authServers)

@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -46,7 +48,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -698,7 +699,7 @@ private fun ResourcePackItemLayout(
             ByteArrayIcon(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(shape = RoundedCornerShape(10.dp)),
+                    .clip(shape = StepShape()),
                 triggerRefresh = resourcePackInfo,
                 icon = resourcePackInfo.icon
             )

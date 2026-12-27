@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +46,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -417,6 +418,7 @@ fun TitleTaskFlowDialog(
                     }
 
                     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onCancel
                     ) {
@@ -604,7 +606,7 @@ fun MemoryPreview(
     Box(
         modifier = modifier
             .height(IntrinsicSize.Min)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(StepShape())
             .background(backgroundColor)
     ) {
         val usedText = usedText(usedMemory, totalMemory)
@@ -650,12 +652,7 @@ fun MemoryPreview(
                         .fillMaxHeight()
                         .fillMaxWidth(usedRatio)
                         .clip(
-                            RoundedCornerShape(
-                                topStart = 12.dp,
-                                bottomStart = 12.dp,
-                                topEnd = if (usedRatio == 1f) 12.dp else 0.dp,
-                                bottomEnd = if (usedRatio == 1f) 12.dp else 0.dp
-                            )
+                            StepShape()
                         )
                         .background(mainColor),
                     contentAlignment = Alignment.CenterStart
@@ -684,12 +681,7 @@ fun MemoryPreview(
                             .fillMaxHeight()
                             .fillMaxWidth(previewRatio)
                             .clip(
-                                RoundedCornerShape(
-                                    topStart = if (usedRatio == 0f) 12.dp else 0.dp,
-                                    bottomStart = if (usedRatio == 0f) 12.dp else 0.dp,
-                                    topEnd = if (previewRatio == 1f) 12.dp else 0.dp,
-                                    bottomEnd = if (previewRatio == 1f) 12.dp else 0.dp
-                                )
+                                StepShape()
                             )
                             .background(mainColor.copy(alpha = 0.5f)),
                         contentAlignment = Alignment.CenterStart

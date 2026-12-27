@@ -284,12 +284,14 @@ fun SimpleEditDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = onCancel
                         ) {
                             MarqueeText(text = stringResource(R.string.generic_cancel))
                         }
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = onConfirm
                         ) {
@@ -357,6 +359,7 @@ fun SimpleEditDialog(
                     ).invoke(this)
 
                     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onConfirm
                     ) {
@@ -565,6 +568,7 @@ fun <T> SimpleListDialog(
 
                     if (showConfirm) {
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 if (selectedItem != null) {

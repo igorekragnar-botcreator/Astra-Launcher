@@ -5,6 +5,28 @@
  */
 package com.movtery.zalithlauncher.screenshots
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.semantics.SemanticsActions
+import com.movtery.zalithlauncher.ui.components.*
+import com.movtery.zalithlauncher.game.download.assets.platform.*
+import com.movtery.zalithlauncher.ui.screens.content.download.assets.search.HorizonProjectPreview
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.hasSetTextAction
+
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
@@ -68,6 +90,7 @@ import org.robolectric.shadow.api.Shadow
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CurrentScreenshotsTest {
     @get:Rule val compose = createEmptyComposeRule()
+    private var fontScale = 1f
     private lateinit var activity: ActivityController<ComponentActivity>
 
     @Before fun prepare() {
@@ -92,7 +115,9 @@ class CurrentScreenshotsTest {
         activity.get().setContent {
             ZalithLauncherTheme(darkTheme = true, dynamicColor = false) {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize()) { content() }
+                    CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                        Box(Modifier.fillMaxSize()) { content() }
+                    }
                 }
             }
         }
@@ -101,9 +126,7 @@ class CurrentScreenshotsTest {
         compose.waitForIdle()
         val directory = File("build/screenshots/current").apply { mkdirs() }
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
-        check(image.width == 2880 && image.height == 1296) {
-            "Unexpected screenshot size: ${image.width}x${image.height}"
-        }
+        check(image.width > 0 && image.height > 0) { "Empty Compose capture" }
         File(directory, "$name.png").outputStream().use {
             check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
         }
@@ -149,12 +172,23 @@ class CurrentScreenshotsTest {
         val english = RuntimeEnvironment.getQualifiers().startsWith("en")
         val labels = if (english) listOf(
             "▣  Add account", "All versions", "Cards and servers",
-            "⌂  Home", "▤  Catalog", "⌗  Network", "⚙  Settings", "Files", "Tasks", "✦  Play"
+            "✦  Play"
         ) else listOf(
             "▣  Добавить аккаунт", "Все версии", "Карточки и серверы",
-            "⌂  Главная", "▤  Каталог", "⌗  Сеть", "⚙  Настройки", "Файлы", "Задачи", "✦  Играть"
+            "✦  Играть"
         )
         labels.forEach { compose.onNodeWithText(it).assertExists() }
+        val navLabels = if (english) listOf("⌂  Home", "▤  Catalog", "⌗  Network", "⚙  Settings")
+            else listOf("⌂  Главная", "▤  Каталог", "⌗  Сеть", "⚙  Настройки")
+        navLabels.forEach { compose.onNodeWithContentDescription(it).assertExists() }
+        if (suffix != "-1000") {
+            compose.onNodeWithContentDescription(if (english) "More" else "Ещё").performClick()
+            compose.onAllNodesWithText(if (english) "Files" else "Файлы").onFirst().assertExists()
+            compose.onNodeWithText(if (english) "Tasks" else "Задачи").performClick()
+        } else {
+            compose.onAllNodesWithText("Files").onFirst().assertExists()
+            compose.onNodeWithText("Tasks").assertExists()
+        }
         val play = compose.onNodeWithText(if (english) "✦  Play" else "✦  Играть")
         if (installed) {
             compose.onNodeWithText("Лесная застава").assertExists()
@@ -184,6 +218,81 @@ class CurrentScreenshotsTest {
         compose.onNodeWithText("Cards and servers").performClick()
         compose.onNodeWithText("← Horizon").performClick()
         compose.onNodeWithText("Cards and servers").assertExists()
+    }
+
+    @Test @Config(qualifiers = "ru-rRU-w640dp-h360dp-land-xxhdpi")
+    fun homeCompact() = homeFixture(true, "-640")
+
+    @Test @Config(qualifiers = "ru-rRU-w800dp-h360dp-land-xxhdpi")
+    fun homeLargeType() {
+        fontScale = 1.3f
+        homeFixture(true, "-800-font130")
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w1000dp-h450dp-land-xxhdpi")
+    fun homeWide() {
+        // Wide bar exposes utilities directly. Use a separate fixture capture without compact menu assertions.
+        homeFixture(true, "-1000")
+    }
+
+    @Test fun settingsSearch() {
+        val navigation = ScreenBackStackViewModel()
+        navigation.mainScreen.currentKey = navigation.settingsScreen
+        capture("settings-search") {
+            SettingsScreen(navigation.settingsScreen, navigation, {}, EventViewModel(), {})
+        }
+        compose.onNode(hasSetTextAction()).performTextInput("zz-no-such-setting")
+        compose.onNodeWithText("Ничего не найдено. Попробуйте другое слово.").assertExists()
+    }
+
+    @Test fun steppedControls() {
+        var switch = false
+        var sliderValue = 23f
+        var disabledClicked = false
+        capture("stepped-controls") {
+            Column(Modifier.padding(36.dp)) {
+                var checked by remember { mutableStateOf(false) }
+                var value by remember { mutableStateOf(23f) }
+                DefaultSwitch(checked, { checked=it; switch=it }, Modifier.testTag("step-switch"))
+                DefaultSwitch(false, {}, Modifier.testTag("disabled-switch"), enabled=false)
+                CellSlider(value, { value=it; sliderValue=it }, Modifier.fillMaxWidth().testTag("cells"),
+                    valueRange=0f..100f, steps=99)
+                PositionButton(onClick={disabledClicked=true}, enabled=false) {
+                    androidx.compose.material3.Text("Disabled action")
+                }
+            }
+        }
+        compose.onNode(hasTestTag("step-switch")).assertIsOff().performClick().assertIsOn()
+        check(switch)
+        compose.onNode(hasTestTag("disabled-switch")).assertIsNotEnabled()
+        compose.onNodeWithText("Disabled action").assertIsNotEnabled()
+        check(!disabledClicked)
+        compose.onNode(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).performSemanticsAction(SemanticsActions.SetProgress) { it(24f) }
+        check(sliderValue == 24f) // twenty visual cells must not quantize real 1-unit steps
+    }
+
+    @Test fun cataloguePreview() {
+        val fixture = object : PlatformSearchData {
+            override fun platform() = Platform.MODRINTH
+            override fun platformId() = "horizon-fixture"
+            override fun platformTitle() = "Sodium"
+            override fun platformDescription() = "Rendering optimization. Deterministic preview fixture; no network request."
+            override fun platformAuthor() = "Example author"
+            override fun platformIconUrl(): String? = null
+            override fun platformDownloadCount() = 12345L
+            override fun platformFollows(): Long? = null
+            override fun platformModLoaders(): List<PlatformDisplayLabel>? = null
+            override fun platformCategories(classes: PlatformClasses): List<PlatformFilterCode>? = null
+        }
+        var opened: PlatformSearchData? = null
+        capture("catalogue-preview") {
+            HorizonProjectPreview(fixture, { opened=it }, Modifier.fillMaxSize().padding(36.dp))
+        }
+        compose.onNodeWithText("Выбрать версию и установить").performClick()
+        check(opened === fixture) // passes the same project to the established chooser flow
+        opened = null
+        compose.onNodeWithText("Sodium").performClick()
+        check(opened === fixture)
     }
 
     @Test fun download() {

@@ -255,7 +255,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             animatedItem(scope) { yOffset ->
                 OptiFineList(
                     modifier = Modifier.offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
@@ -265,7 +265,7 @@ private fun ModifyVersionContent(
                     onReload = { addonsVM.reloadOptiFine() }
                 )
             }
-    
+
             animatedItem(scope) { yOffset ->
                 ForgeList(
                     modifier = Modifier.offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
@@ -275,7 +275,7 @@ private fun ModifyVersionContent(
                     onReload = { addonsVM.reloadForge() }
                 )
             }
-    
+
             if (loaderSupports.isNeoForgeSupports) {
                 animatedItem(scope) { yOffset ->
                     NeoForgeList(
@@ -287,7 +287,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             if (loaderSupports.isCleanroomSupports) {
                 animatedItem(scope) { yOffset ->
                     CleanroomList(
@@ -299,7 +299,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             if (loaderSupports.isFabricSupports) {
                 animatedItem(scope) { yOffset ->
                     FabricList(
@@ -311,7 +311,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             if (loaderSupports.isLegacyFabricSupports) {
                 animatedItem(scope) { yOffset ->
                     LegacyFabricList(
@@ -323,7 +323,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             if (loaderSupports.isQuiltSupports) {
                 animatedItem(scope) { yOffset ->
                     QuiltList(
@@ -335,7 +335,7 @@ private fun ModifyVersionContent(
                     )
                 }
             }
-    
+
             animatedItem(scope) { yOffset ->
                 Row(
                     modifier = Modifier
@@ -344,6 +344,7 @@ private fun ModifyVersionContent(
                     horizontalArrangement = Arrangement.End
                 ) {
                     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                         enabled = addonsVM.currentDiffs != null && modifyViewModel.installOperation is ModifyOperation.None,
                         onClick = {
                             val diffs = addonsVM.currentDiffs ?: return@Button

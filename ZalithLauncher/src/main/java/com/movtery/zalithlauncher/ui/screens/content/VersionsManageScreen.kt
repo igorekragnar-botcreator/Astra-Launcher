@@ -18,6 +18,12 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import com.movtery.zalithlauncher.ui.components.WordTabs
+
 import android.os.Environment
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
@@ -268,7 +274,7 @@ fun VersionsManageScreen(
         screenKey = NormalNavKey.VersionsManager,
         currentKey = backScreenViewModel.mainScreen.currentKey
     ) { isVisible ->
-        Row {
+        Column {
             LeftMenu(
                 isVisible = isVisible,
                 isRefreshing = isRefreshing,
@@ -290,8 +296,7 @@ fun VersionsManageScreen(
                     viewModel.gamePathOperation = it
                 },
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(2.5f)
+                    .fillMaxWidth()
             )
 
             VersionsLayout(
@@ -367,22 +372,20 @@ private fun LeftMenu(
         val currentPath by GamePathManager.currentPath.collectAsStateWithLifecycle()
         val context = LocalContext.current
 
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(
-                start = 12.dp,
-                top = 12.dp,
-                bottom = 12.dp
-            )
-        ) {
-            items(gamePaths, key = { it.id }) { pathItem ->
-                GamePathItemLayout(
-                    item = pathItem,
-                    selected = currentPath == pathItem.path,
-                    enabled = canHandlePermission,
-                    onClick = {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 36.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                gamePaths.forEach { pathItem ->
+                    var menu by remember(pathItem.id) { mutableStateOf(false) }
+                    Column {
+                        Surface(color = if (currentPath == pathItem.path)
+                            MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.combinedClickable(
+                                enabled = canHandlePermission,
+                                onLongClick = { menu = true },
+                                onClick = {
                         if (!isRefreshing) { //避免频繁刷新，防止currentGameInfo意外重置
                             if (pathItem.id == GamePathManager.DEFAULT_ID) {
                                 GamePathManager.saveDefaultPath()
@@ -399,22 +402,32 @@ private fun LeftMenu(
                                 }
                             }
                         }
-                    },
-                    onDelete = {
-                        changePathOperation(GamePathOperation.DeletePath(pathItem))
-                    },
-                    onRename = {
-                        changePathOperation(GamePathOperation.RenamePath(pathItem))
+                     }
+                            )) {
+                            Box(Modifier.heightIn(min = 48.dp).padding(12.dp),
+                                contentAlignment = Alignment.Center) { Text(if (pathItem.id == GamePathManager.DEFAULT_ID) stringResource(R.string.versions_manage_game_path_default) else pathItem.title) }
+                        }
+                        androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                enabled = pathItem.id != GamePathManager.DEFAULT_ID,
+                                text = { Text(stringResource(R.string.generic_rename)) },
+                                onClick = { menu = false; changePathOperation(GamePathOperation.RenamePath(pathItem)) })
+                            androidx.compose.material3.DropdownMenuItem(
+                                enabled = pathItem.id != GamePathManager.DEFAULT_ID,
+                                text = { Text(stringResource(R.string.generic_delete)) },
+                                onClick = { menu = false; changePathOperation(GamePathOperation.DeletePath(pathItem)) })
+                        }
                     }
-                )
+                }
             }
         }
 
-        ScalingActionButton(
+        Row(Modifier.padding(horizontal = 24.dp)) {
+        TextButton(
             modifier = Modifier
                 .padding(start = 12.dp)
                 .padding(top = 8.dp)
-                .fillMaxWidth(),
+                ,
             onClick = {
                 (context as? MainActivity)?.let { activity ->
                     checkStoragePermissions(
@@ -432,13 +445,14 @@ private fun LeftMenu(
             MarqueeText(text = stringResource(R.string.versions_manage_game_path_add_new))
         }
 
-        ScalingActionButton(
+        TextButton(
             modifier = Modifier
                 .padding(start = 12.dp, top = 8.dp, bottom = 12.dp)
-                .fillMaxWidth(),
+                ,
             onClick = onCleanupGameFiles
         ) {
             MarqueeText(text = stringResource(R.string.versions_manage_cleanup))
+        }
         }
     }
 }
