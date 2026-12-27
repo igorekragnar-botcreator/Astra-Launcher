@@ -14,11 +14,13 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 /** What went wrong with a launch, and what Basalt can do about it. */
 data class CrashDiagnosis(
@@ -110,15 +112,13 @@ object CrashTriage {
         javaMajor: Int? = null,
         modsDir: String? = null,
     ): CrashDiagnosis? {
-        val facts = buildString {
-            append('{')
-            append("\"heapMb\":").append(heapMb ?: "null")
-            append(",\"deviceRamMb\":").append(deviceRamMb ?: "null")
-            append(",\"renderer\":").append(renderer?.let { "\"$it\"" } ?: "null")
-            append(",\"javaMajor\":").append(javaMajor ?: "null")
-            append(",\"modsDir\":").append(modsDir?.let { "\"$it\"" } ?: "null")
-            append('}')
-        }
+        val facts = buildJsonObject {
+            heapMb?.let { put("heapMb", it) }
+            deviceRamMb?.let { put("deviceRamMb", it) }
+            renderer?.let { put("renderer", it) }
+            javaMajor?.let { put("javaMajor", it) }
+            modsDir?.let { put("modsDir", it) }
+        }.toString()
         val payload = json.encodeToString(logLines)
         return try {
             parse(RustEngine.diagnoseCrash(payload, exitCode, facts))
@@ -129,7 +129,7 @@ object CrashTriage {
         }
     }
 
-    private fun parse(raw: String): CrashDiagnosis? {
+    internal fun parse(raw: String): CrashDiagnosis? {
         val root = json.parseToJsonElement(raw).jsonObject
         if (root["error"] != null) return null
         val fixObject = root["fix"]?.jsonObject ?: return null

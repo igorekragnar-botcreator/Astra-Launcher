@@ -72,6 +72,9 @@ private const val TAG = "GameLauncher"
 class LaunchConfig(
     val version: Version,
     val account: Account,
+    // A recovery changes only this launch, never the saved instance/global settings.
+    val recoveryHeapMb: Int? = null,
+    val recoveryAttempted: Boolean = false,
 ): Parcelable
 
 class GameLauncher(
@@ -85,6 +88,9 @@ class GameLauncher(
     private var jnaDir: File? = null
     private val offlineServer = OfflineYggdrasilServer(0)
 
+    private val launchConfig = config
+    var usedHeapMb: Int? = null
+        private set
     private val version = config.version
     private val usingAccount = if (version.offlineAccountLogin) {
         //使用临时离线账号启动游戏
@@ -228,7 +234,18 @@ class GameLauncher(
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
-        super.progressFinalUserArgs(args, version.getRamAllocation(activity))
+        val current = version.getRamAllocation(activity)
+        val requested = launchConfig.recoveryHeapMb
+        val heap = if (launchConfig.recoveryAttempted && requested != null) {
+            // Revalidate after the new process starts; never trust a stale/parcelled budget.
+            com.movtery.zalithlauncher.engine.CrashRecovery.boundedHeap(
+                requested, current,
+                (com.movtery.zalithlauncher.utils.platform.getTotalMemory(activity) / 1048576L).toInt(),
+                com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings(activity)
+            ) ?: current
+        } else current
+        usedHeapMb = heap
+        super.progressFinalUserArgs(args, heap)
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getRendererLibrary()}")
         }

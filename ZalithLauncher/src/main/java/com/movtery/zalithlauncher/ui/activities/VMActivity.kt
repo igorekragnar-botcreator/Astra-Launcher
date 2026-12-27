@@ -396,7 +396,11 @@ class VMActivity : BaseAppCompatActivity(), SurfaceTextureListener, SurfaceHolde
                     val logPath = withLauncher {
                         getLogFile().absolutePath
                     }
-                    showExitMessage(this@VMActivity, exitCode, isSignal, logPath)
+                    val config = intent.extras?.getParcelableSafely(
+                        INTENT_GAME_CONFIG, LaunchConfig::class.java
+                    )
+                    val usedHeap = withLauncher { (this as? GameLauncher)?.usedHeapMb }
+                    showExitMessage(this@VMActivity, exitCode, isSignal, logPath, config, usedHeap)
                 } else {
                     //重启启动器
                     ProcessPhoenix.triggerRebirth(this@VMActivity)
@@ -926,12 +930,15 @@ fun runGame(
     account: Account,
 ) {
     startGameService(context)
-    val intent = Intent(context, VMActivity::class.java).apply {
-        putExtra(INTENT_RUN_GAME, true)
-        putExtra(INTENT_GAME_CONFIG, LaunchConfig(version, account))
-    }
-    context.startActivity(intent)
+    context.startActivity(gameLaunchIntent(context, LaunchConfig(version, account)))
 }
+
+/** Also used by crash recovery, always through ProcessPhoenix (a JVM cannot restart in place). */
+internal fun gameLaunchIntent(context: Context, config: LaunchConfig): Intent =
+    Intent(context, VMActivity::class.java).apply {
+        putExtra(INTENT_RUN_GAME, true)
+        putExtra(INTENT_GAME_CONFIG, config)
+    }
 
 /**
  * 让VMActivity进入运行Jar模式

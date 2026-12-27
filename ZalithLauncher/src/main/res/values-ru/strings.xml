@@ -1235,4 +1235,26 @@
     <string name="guide_editor_save">Закончив редактирование, не забудьте сохранить раскладку!</string>
     <string name="guide_tip_blank">Коснитесь пустого места, чтобы перейти к следующему шагу</string>
     <string name="guide_tip_finish">Коснитесь пустого места, чтобы завершить руководство</string>
+
+    <!-- Crash cause and conservative one-launch recovery. -->
+    <string name="crash_help_checking">Проверяем журнал вылета…</string>
+    <string name="crash_help_memory">Игре не хватило памяти.</string>
+    <string name="crash_help_renderer">Не удалось запустить графику.</string>
+    <string name="crash_help_mods">Некоторые моды несовместимы или требуют другие моды.</string>
+    <string name="crash_help_mixin">Мод не смог применить свои изменения к игре.</string>
+    <string name="crash_help_java">Игре или моду нужна более новая версия Java.</string>
+    <string name="crash_help_corrupt">Файл игры, возможно, повреждён или загружен не полностью.</string>
+    <string name="crash_help_jvm">Java не смогла запуститься с этими настройками.</string>
+    <string name="crash_help_unknown">По журналу не удалось определить точную причину вылета.</string>
+    <string name="crash_help_memory_advice">Попробуйте уменьшить число модов или дальность прорисовки. Увеличение памяти доступно, только если журнал явно указывает на переполнение памяти Java и на устройстве есть запас.</string>
+    <string name="crash_help_renderer_advice">Попробуйте другой рендерер в настройках этой версии. Не каждый рендерер подходит для всех версий игры и устройств.</string>
+    <string name="crash_help_mods_advice">Проверьте версии модов и нужные им зависимости в журнале. Моды не изменены и не удалены.</string>
+    <string name="crash_help_java_advice">Проверьте, какая версия Java нужна игре и модам, и выберите её в настройках версии.</string>
+    <string name="crash_help_corrupt_advice">Запустите проверку файлов версии для восстановления официальных файлов игры. Если в журнале указан мод, загрузите его заново из надёжного источника.</string>
+    <string name="crash_help_jvm_advice">Проверьте свои аргументы JVM в настройках запуска. Если не знаете, что изменить, поделитесь журналом.</string>
+    <string name="crash_help_unknown_advice">Код завершения указан ниже. Вы можете поделиться журналом, чтобы получить помощь.</string>
+    <string name="crash_help_heap_change">Только для следующего запуска выделим %1$d МБ памяти. Сохранённые настройки и миры не изменятся.</string>
+    <string name="crash_help_fix_restart">Исправить и запустить снова</string>
+    <string name="crash_help_already_tried">Безопасное исправление уже пробовали один раз. Повторять его не будем — поделитесь журналом для помощи.</string>
+    <string name="crash_help_restart_failed">Не удалось перезапустить игру. Сохранённые настройки и файлы не изменились. Перезапустите лаунчер или поделитесь журналом.</string>
 </resources>

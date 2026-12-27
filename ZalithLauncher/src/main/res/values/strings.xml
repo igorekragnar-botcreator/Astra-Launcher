@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="generic_cancel">Cancel</string>
     <string name="generic_confirm">Confirm</string>
     <string name="generic_error">Error</string>
@@ -1544,4 +1544,26 @@
     <string name="guide_tip_blank">Tap any blank area to continue to the next step</string>
     <!-- Next-step hint shown near a screen corner during the final guide step; tapping any blank area finishes the whole guide -->
     <string name="guide_tip_finish">Tap any blank area to finish the guide</string>
+
+    <!-- Crash recovery is localized in English/Russian; other locales intentionally fall back to English. -->
+    <string tools:ignore="MissingTranslation" name="crash_help_checking">Checking the crash log…</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_memory">The game ran out of memory.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_renderer">The graphics system could not start.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_mods">Some mods are incompatible or need other mods.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_mixin">A mod could not apply its changes to the game.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_java">The game or a mod needs a newer Java runtime.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_corrupt">A game file may be damaged or incomplete.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_jvm">Java could not start with these launch settings.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_unknown">The crash log does not show a clear cause.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_memory_advice">Try fewer mods or a shorter render distance. More memory is only offered when the log clearly reports a full Java heap and the device has room.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_renderer_advice">Try another renderer in this version’s settings. Not every renderer supports every game version and device.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_mods_advice">Check the mod versions and their required dependencies in the log. No mods have been changed or deleted.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_java_advice">Check which Java version the game and mods require, then select it in the version settings.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_corrupt_advice">Use the version’s file check to repair official game files. If the log names a mod, download that mod again from a trusted source.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_jvm_advice">Review custom JVM arguments in the launch settings. Share the log if you are unsure what to change.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_unknown_advice">The exit code is shown below. You can still share the log to get help.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_heap_change">For the next launch only, use %1$d MB of memory. Your saved settings and worlds will not change.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_fix_restart">Fix and launch again</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_already_tried">A safe fix was already tried once. It will not be repeated; share the log for help.</string>
+    <string tools:ignore="MissingTranslation" name="crash_help_restart_failed">Could not relaunch the game. Your saved settings and files have not changed. Restart the launcher or share the log.</string>
 </resources>
