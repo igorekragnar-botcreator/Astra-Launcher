@@ -5,7 +5,6 @@
  */
 package com.movtery.zalithlauncher.ui.screens.content
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,8 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.rotate
@@ -29,38 +26,10 @@ import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.*
+import com.movtery.zalithlauncher.ui.theme.scene.PixelScene
 import com.movtery.zalithlauncher.ui.theme.StepShape
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
-import kotlin.math.sin
-
-/** Static original pixel landscape for the first Horizon slice; no remote art. */
-@Composable
-private fun HorizonScene(modifier: Modifier) {
-    Canvas(modifier) {
-        val cell = 4.dp.toPx()
-        val sky = listOf(0xFF294A5B,0xFF52717B,0xFF9C8782,0xFFE2A56D)
-        sky.forEachIndexed { i,c ->
-            drawRect(Color(c), Offset(0f, size.height*i/4), Size(size.width,size.height/4+1))
-        }
-        drawCircle(Color(0xFFFFEFC0), size.height*.16f, Offset(size.width*.72f,size.height*.36f))
-        listOf(0xFF7D7779,0xFF416169,0xFF24454D,0xFF0F1A1E).forEachIndexed { layer, color ->
-            for (x in 0..(size.width/cell).toInt()) {
-                val y=(size.height*(.59f+layer*.09f)+
-                    sin(x*.13f+layer*2)*size.height*.07f+
-                    sin(x*.41f+layer)*size.height*.035f).toInt()/cell.toInt().coerceAtLeast(1)*cell
-                drawRect(Color(color),Offset(x*cell,y),Size(cell+1,size.height-y))
-            }
-        }
-        for(x in 5..(size.width/cell).toInt() step 13) {
-            val h=(7+x%11)*cell
-            for(row in 0..7) {
-                val half=(row/2+1)*cell
-                drawRect(Color(0xFF10262B),Offset(x*cell-half,size.height-h+row*cell),Size(half*2,cell))
-            }
-        }
-    }
-}
 
 @Composable
 fun LauncherScreen(
@@ -95,7 +64,7 @@ fun LauncherScreen(
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     if (LocalBackgroundViewModel.current?.isValid != true) {
-                        HorizonScene(Modifier.fillMaxSize())
+                        PixelScene(version?.getVersionPath()?.absolutePath, Modifier.fillMaxSize())
                     }
                     Surface(Modifier.padding(start=inset,top=12.dp), shape=StepShape(),
                         color=MaterialTheme.colorScheme.surface.copy(alpha=.9f)) {
@@ -118,6 +87,8 @@ fun LauncherScreen(
                             VersionsManager.saveVersion(other)
                         },color=MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Box(contentAlignment=Alignment.Center) {
+                                PixelScene(other.getVersionPath().absolutePath, Modifier.fillMaxSize())
+                                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha=.55f)))
                                 Text(other.getVersionName(),Modifier.requiredWidth(220.dp).rotate(-90f),
                                     style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
                             }

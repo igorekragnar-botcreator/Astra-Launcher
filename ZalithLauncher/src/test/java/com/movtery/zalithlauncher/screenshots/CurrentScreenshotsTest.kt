@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -87,7 +88,7 @@ class CurrentScreenshotsTest {
 
     @After fun finish() { if (::activity.isInitialized) activity.pause().stop().destroy() }
 
-    private fun capture(name: String, content: @Composable () -> Unit) {
+    private fun capture(name: String, ready: () -> Boolean = { true }, content: @Composable () -> Unit) {
         activity.get().setContent {
             ZalithLauncherTheme(darkTheme = true, dynamicColor = false) {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -96,6 +97,7 @@ class CurrentScreenshotsTest {
             }
         }
         compose.mainClock.advanceTimeBy(3000)
+        compose.waitUntil(10_000, ready)
         compose.waitForIdle()
         val directory = File("build/screenshots/current").apply { mkdirs() }
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -118,7 +120,7 @@ class CurrentScreenshotsTest {
 
     private fun homeFixture(installed: Boolean, suffix: String = "") {
         val versions = if(installed) listOf("Лесная застава", "Тихая гавань", "Небесный архипелаг").map { name ->
-            val home = File(GlobalContext.filesDir, "horizon-game").apply { mkdirs() }
+            val home = File(System.getProperty("java.io.tmpdir"), "astra-horizon-jvm-fixture").apply { mkdirs() }
             val folder = File(home, "versions/$name").apply { mkdirs() }
             Version(name, home.absolutePath, VersionConfig(folder),
                 VersionInfo("1.21.4", VersionInfo.QuickPlay(true,true,true), emptyList()),
@@ -134,7 +136,9 @@ class CurrentScreenshotsTest {
         current.value=versions.firstOrNull()
         val navigation = ScreenBackStackViewModel()
         navigation.mainScreen.currentKey = NormalNavKey.LauncherMain
-        capture((if(installed) "home" else "home-empty") + suffix) {
+        capture((if(installed) "home" else "home-empty") + suffix, ready = {
+            compose.onAllNodesWithTag("horizon-scene", useUnmergedTree = true).fetchSemanticsNodes().size == if (installed) 3 else 1
+        }) {
             Column {
                 Box(androidx.compose.ui.Modifier.weight(1f)) {
                     LauncherScreen(navigation, {}, {}, { _, _ -> }, {}, {})

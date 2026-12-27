@@ -103,3 +103,26 @@ Horizon copy is currently translated into Russian with English as the default
 fallback for all other locales. Only the new Horizon keys intentionally suppress
 MissingTranslation, following the existing crash-help resource policy; no
 project-wide lint check is disabled.
+
+## Seeded landscape checkpoint
+
+Home and the visible neighbor slices render the production `PixelScene`.
+The scene seed is the stable version-folder path hash (not its display index or
+locale); no-version home uses snow. Five original palettes are available.
+Screenshot home fixtures use a fixed `astra-horizon-jvm-fixture` directory under
+the JVM temporary directory so scene seeds do not depend on a Robolectric sandbox
+directory. The user-provided version names deliberately remain Russian in English.
+
+Rasters are generated on `Dispatchers.Default` at 240 × 120 pixels and scaled
+with nearest-neighbor sampling; resizing/cropping does not regenerate each frame.
+The access-order cache holds at most six rasters: **675 KiB of pixel data**,
+plus managed/native image overhead and any still-composed/in-flight images.
+Eviction drops references rather than recycling bitmaps still used by Compose.
+The capture waits until all three installed-fixture scenes (or one empty-fixture
+scene) are ready, rather than photographing async placeholders.
+
+Pure JVM tests cover seed determinism, palette/opacity, different folder art,
+reuse, LRU eviction and a 30-change bounded-cache loop. This is **not** a memory,
+GPU or frame-time measurement on a 3 GB phone. No animation is implemented in
+this checkpoint; animation settings/accessibility and real-device stress checks
+are still required before completing handoff step 2.
