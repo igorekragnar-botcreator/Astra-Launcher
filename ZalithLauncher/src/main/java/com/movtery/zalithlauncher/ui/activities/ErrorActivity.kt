@@ -25,13 +25,26 @@ import android.os.Parcelable
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.lifecycleScope
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_LINK
+import com.movtery.zalithlauncher.engine.CrashDiagnosis
+import com.movtery.zalithlauncher.engine.CrashRecovery
+import com.movtery.zalithlauncher.engine.CrashTriage
+import com.movtery.zalithlauncher.engine.adviceString
+import com.movtery.zalithlauncher.engine.causeString
+import com.movtery.zalithlauncher.game.launch.LaunchConfig
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
 import com.movtery.zalithlauncher.ui.screens.main.ErrorScreen
@@ -44,11 +57,16 @@ import com.movtery.zalithlauncher.utils.file.shareFile
 import com.movtery.zalithlauncher.utils.getParcelableSafely
 import com.movtery.zalithlauncher.utils.getSerializableSafely
 import com.movtery.zalithlauncher.utils.network.openLink
+import com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings
+import com.movtery.zalithlauncher.utils.platform.getTotalMemory
 import com.movtery.zalithlauncher.utils.string.throwableToString
 import com.movtery.zalithlauncher.viewmodel.LogsUploadViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.parcelize.Parcelize
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.parcelize.Parcelize
 
 private const val BUNDLE_EXIT_TYPE = "BUNDLE_EXIT_TYPE"
 private const val BUNDLE_THROWABLE = "BUNDLE_THROWABLE"
@@ -61,13 +79,15 @@ fun showExitMessage(
     context: Context,
     code: Int,
     isSignal: Boolean,
-    logPath: String
+    logPath: String,
+    launchConfig: LaunchConfig? = null,
+    usedHeapMb: Int? = null
 ) {
     val intent = Intent(context, ErrorActivity::class.java).apply {
         addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra(BUNDLE_EXIT_TYPE, EXIT_JVM)
-        putExtra(BUNDLE_JVM_CRASH, JvmCrash(code, isSignal, logPath))
+        putExtra(BUNDLE_JVM_CRASH, JvmCrash(code, isSignal, logPath, launchConfig, usedHeapMb))
     }
     context.startActivity(intent)
 }
@@ -76,7 +96,9 @@ fun showExitMessage(
 private data class JvmCrash(
     val code: Int,
     val isSignal: Boolean,
-    val logPath: String
+    val logPath: String,
+    val launchConfig: LaunchConfig?,
+    val usedHeapMb: Int?
 ): Parcelable
 
 @AndroidEntryPoint
@@ -94,6 +116,35 @@ class ErrorActivity : BaseAppCompatActivity() {
         extras.classLoader = javaClass.classLoader
 
         val exitType = extras.getString(BUNDLE_EXIT_TYPE, EXIT_LAUNCHER)
+        val crash = if (exitType == EXIT_JVM) {
+            extras.getParcelableSafely(BUNDLE_JVM_CRASH, JvmCrash::class.java)
+        } else null
+        var diagnosis by mutableStateOf<CrashDiagnosis?>(null)
+        var diagnosisReady by mutableStateOf(false)
+        var heapFix by mutableStateOf<Int?>(null)
+        if (crash != null) lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                // Even a failed file/RAM/native probe must leave the existing crash screen usable.
+                runCatching {
+                    val ramMb = (getTotalMemory(this@ErrorActivity) / 1048576L).toInt()
+                    val report = CrashTriage.diagnose(
+                        CrashRecovery.readLogTail(File(crash.logPath)),
+                        crash.code, crash.usedHeapMb, ramMb
+                    )
+                    val fix = if (crash.isSignal || crash.launchConfig == null) null else {
+                        CrashRecovery.safeHeap(
+                            report, crash.usedHeapMb, ramMb,
+                            getMaxMemoryForSettings(this@ErrorActivity),
+                            crash.launchConfig.recoveryAttempted
+                        )
+                    }
+                    report to fix
+                }.getOrDefault(null to null)
+            }
+            diagnosis = result.first
+            heapFix = result.second
+            diagnosisReady = true
+        }
 
         val errorMessage = when (exitType) {
             EXIT_JVM -> {
@@ -129,6 +180,8 @@ class ErrorActivity : BaseAppCompatActivity() {
         val logExists = logFile.exists() && logFile.isFile
 
         setContent {
+            var recoveryStarted by rememberSaveable { mutableStateOf(false) }
+            var recoveryFailed by rememberSaveable { mutableStateOf(false) }
             ZalithLauncherTheme {
                 ShareLinkOperation(
                     operation = viewModel.operation,
@@ -168,6 +221,54 @@ class ErrorActivity : BaseAppCompatActivity() {
                             this@ErrorActivity.requestedOrientation = it
                         },
                     ) {
+                        if (crash != null) {
+                            Text(
+                                text = stringResource(
+                                    if (!diagnosisReady) R.string.crash_help_checking
+                                    else CrashRecovery.causeString(diagnosis?.kind)
+                                ),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            if (diagnosisReady) Text(
+                                text = stringResource(CrashRecovery.adviceString(diagnosis?.kind)),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            val target = heapFix
+                            val config = crash.launchConfig
+                            if (target != null && config != null && canRestart) {
+                                Text(
+                                    text = stringResource(R.string.crash_help_heap_change, target),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Button(
+                                    enabled = !recoveryStarted,
+                                    onClick = {
+                                        recoveryStarted = true
+                                        recoveryFailed = false
+                                        // Never launch a second JVM in this process.
+                                        try {
+                                            ProcessPhoenix.triggerRebirth(
+                                                this@ErrorActivity,
+                                                recoveryLaunchIntent(this@ErrorActivity, LaunchConfig(
+                                                    config.version, config.account,
+                                                    recoveryHeapMb = target,
+                                                    recoveryAttempted = true
+                                                ))
+                                            )
+                                        } catch (_: Exception) {
+                                            recoveryFailed = true
+                                            // Do not allow repeated attempts from this crash.
+                                        }
+                                    }
+                                ) {
+                                    Text(stringResource(R.string.crash_help_fix_restart))
+                                }
+                            }
+                            if (config?.recoveryAttempted == true) Text(
+                                stringResource(R.string.crash_help_already_tried)
+                            )
+                            if (recoveryFailed) Text(stringResource(R.string.crash_help_restart_failed))
+                        }
                         Text(
                             text = errorMessage.message,
                             style = MaterialTheme.typography.bodyMedium

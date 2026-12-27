@@ -69,10 +69,25 @@ private const val TAG = "GameLauncher"
 
 @Keep
 @Parcelize
-class LaunchConfig(
+data class LaunchConfig(
     val version: Version,
     val account: Account,
-): Parcelable
+    // A recovery changes only this launch, never the saved instance/global settings.
+    val recoveryHeapMb: Int? = null,
+    val recoveryAttempted: Boolean = false,
+): Parcelable {
+    /** Internal request validation; the actual heap budget is checked again at JVM startup. */
+    val isRecoveryRequest: Boolean
+        get() = recoveryAttempted && (recoveryHeapMb ?: 0) >= 256
+
+    companion object {
+        /** Always use the version/account that passed the ordinary launch pipeline. */
+        fun forLaunch(version: Version, account: Account, recovery: LaunchConfig?): LaunchConfig =
+            if (recovery?.isRecoveryRequest == true) {
+                recovery.copy(version = version, account = account)
+            } else LaunchConfig(version, account)
+    }
+}
 
 class GameLauncher(
     private val activity: Activity,
@@ -85,6 +100,9 @@ class GameLauncher(
     private var jnaDir: File? = null
     private val offlineServer = OfflineYggdrasilServer(0)
 
+    private val launchConfig = config
+    var usedHeapMb: Int? = null
+        private set
     private val version = config.version
     private val usingAccount = if (version.offlineAccountLogin) {
         //使用临时离线账号启动游戏
@@ -228,7 +246,18 @@ class GameLauncher(
     }
 
     override fun progressFinalUserArgs(args: MutableList<String>, ramAllocation: Int) {
-        super.progressFinalUserArgs(args, version.getRamAllocation(activity))
+        val current = version.getRamAllocation(activity)
+        val requested = launchConfig.recoveryHeapMb
+        val heap = if (launchConfig.recoveryAttempted && requested != null) {
+            // Revalidate after the new process starts; never trust a stale/parcelled budget.
+            com.movtery.zalithlauncher.engine.CrashRecovery.boundedHeap(
+                requested, current,
+                (com.movtery.zalithlauncher.utils.platform.getTotalMemory(activity) / 1048576L).toInt(),
+                com.movtery.zalithlauncher.utils.platform.getMaxMemoryForSettings(activity)
+            ) ?: current
+        } else current
+        usedHeapMb = heap
+        super.progressFinalUserArgs(args, heap)
         if (Renderers.isCurrentRendererValid()) {
             args.add("-Dorg.lwjgl.opengl.libname=${getRendererLibrary()}")
         }

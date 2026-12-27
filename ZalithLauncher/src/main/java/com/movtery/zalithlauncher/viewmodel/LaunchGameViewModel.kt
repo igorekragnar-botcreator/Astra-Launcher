@@ -22,6 +22,7 @@ import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.movtery.zalithlauncher.game.launch.GameLaunchFlow
+import com.movtery.zalithlauncher.game.launch.LaunchConfig
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
 import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
@@ -49,7 +50,8 @@ class LaunchGameViewModel : ViewModel() {
         exitActivity: () -> Unit,
         submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
         quickPlay: QuickPlay?,
-        skipAccountRefresh: Boolean
+        skipAccountRefresh: Boolean,
+        recoveryConfig: LaunchConfig? = null
     ) {
         _launchFlow.update {
             GameLaunchFlow(viewModelScope).also {
@@ -61,7 +63,7 @@ class LaunchGameViewModel : ViewModel() {
                     onReloginRequired = { account ->
                         activity.runOnUiThread {
                             updateOperation(
-                                LaunchGameOperation.AccountRelogin(account, version, quickPlay)
+                                LaunchGameOperation.AccountRelogin(account, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
                             )
                         }
                         cancel()
@@ -69,7 +71,7 @@ class LaunchGameViewModel : ViewModel() {
                     onRefreshFailed = { account, th ->
                         activity.runOnUiThread {
                             updateOperation(
-                                LaunchGameOperation.AccountRefreshFailed(account, th, version, quickPlay)
+                                LaunchGameOperation.AccountRefreshFailed(account, th, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
                             )
                         }
                         cancel()
@@ -77,7 +79,8 @@ class LaunchGameViewModel : ViewModel() {
                     onComplete = {
                         _launchFlow.update { null }
                     },
-                    skipAccountRefresh = skipAccountRefresh
+                    skipAccountRefresh = skipAccountRefresh,
+                    recoveryConfig = recoveryConfig
                 )
             }
         }
@@ -92,12 +95,15 @@ class LaunchGameViewModel : ViewModel() {
      * 尝试启动游戏
      */
     fun tryLaunch(
-        version: Version? = null
+        version: Version? = null,
+        recoveryConfig: LaunchConfig? = null
     ) {
         if (launchGameOperation.value == LaunchGameOperation.None && _launchFlow.value == null) {
             updateOperation(
                 LaunchGameOperation.TryLaunch(
-                    version ?: VersionsManager.currentVersion.value
+                    version ?: VersionsManager.currentVersion.value,
+                    quickPlay = recoveryConfig?.version?.quickPlaySingle,
+                    recoveryConfig = recoveryConfig
                 )
             )
         }
