@@ -23,6 +23,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.movtery.zalithlauncher.crashlogs.canUploadLogFile
+import com.movtery.zalithlauncher.crashlogs.readLogForUpload
+import kotlinx.coroutines.CancellationException
 import com.movtery.zalithlauncher.crashlogs.AbstractAPI
 import com.movtery.zalithlauncher.crashlogs.LinkNotFoundException
 import com.movtery.zalithlauncher.crashlogs.MCLogsResponse
@@ -61,21 +64,15 @@ class LogsUploadViewModel: ViewModel() {
      */
     fun check(logFile: File) {
         checkJob?.cancel()
+        canUpload = false
         checkJob = viewModelScope.launch(Dispatchers.IO) {
             //2MB 已经不适合上传，容易超时
             //这种日志可能是缺某种库，狂刷 Y/N 类提醒导致的
-            val canUpload0 = !logFile.exceeds2MB()
+            val canUpload0 = canUploadLogFile(logFile)
             withContext(Dispatchers.Main) {
                 canUpload = canUpload0
             }
         }
-    }
-
-    /**
-     * 检查文件是否超过 2MB
-     */
-    private fun File.exceeds2MB(): Boolean {
-        return !exists() && !isFile && length() > 2 * 1024 * 1024
     }
 
     private suspend fun <E: AbstractAPI> mirroredAPI(
@@ -95,6 +92,7 @@ class LogsUploadViewModel: ViewModel() {
 
                 return api.onUpload(content)
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 lastException = e
 
                 if (e.isInterruptedIOException()) {
@@ -121,18 +119,14 @@ class LogsUploadViewModel: ViewModel() {
     ) {
         uploadJob?.cancel()
         uploadJob = viewModelScope.launch(Dispatchers.IO) {
-            if (logFile.exceeds2MB()) return@launch
-
-            //读取内容并尝试上传
-            val content = logFile.readText()
-
-            val apiList = if (isChinaMainland()) {
-                listOf(MirroredAPI, MCLogsAPI)
-            } else {
-                listOf(MCLogsAPI)
-            }
-
             try {
+                // The file may have changed since check(); bound the actual read too.
+                val content = readLogForUpload(logFile)
+                val apiList = if (isChinaMainland()) {
+                    listOf(MirroredAPI, MCLogsAPI)
+                } else {
+                    listOf(MCLogsAPI)
+                }
                 val response = mirroredAPI(
                     list = apiList,
                     content = content
@@ -150,6 +144,7 @@ class LogsUploadViewModel: ViewModel() {
                     }
                 }
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 if (e.isInterruptedIOException()) {
                     return@launch
                 } else {
@@ -172,6 +167,7 @@ class LogsUploadViewModel: ViewModel() {
 
     override fun onCleared() {
         checkJob?.cancel()
+        canUpload = false
         checkJob = null
         cancel()
     }
