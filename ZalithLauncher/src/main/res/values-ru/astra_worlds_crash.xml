@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="astra_copy_retry" tools:ignore="MissingTranslation">Повторить</string>
+    <string name="astra_copy_now" tools:ignore="MissingTranslation">Сейчас</string>
+    <string name="astra_copy_restore" tools:ignore="MissingTranslation">Восстановить выбранную копию</string>
+    <string name="astra_copy_empty" tools:ignore="MissingTranslation">Автокопий пока нет. Они появятся при следующем запуске.</string>
+    <string name="astra_world_play" tools:ignore="MissingTranslation">Играть в мир</string>
+    <string name="astra_world_quick_play_reason" tools:ignore="MissingTranslation">Нужна версия 1.20+</string>
+    <string name="astra_world_back" tools:ignore="MissingTranslation">Миры</string>
+    <string name="astra_world_choose" tools:ignore="MissingTranslation">Выберите мир</string>
+    <string name="astra_copy_choose" tools:ignore="MissingTranslation">Выберите копию, затем восстановите. Сначала сохраним копию текущего мира.</string>
+    <string name="astra_crash_rotate" tools:ignore="MissingTranslation">Повернуть экран</string>
+</resources>

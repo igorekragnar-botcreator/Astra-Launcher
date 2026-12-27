@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="astra_copy_retry" tools:ignore="MissingTranslation">Retry</string>
+    <string name="astra_copy_now" tools:ignore="MissingTranslation">Now</string>
+    <string name="astra_copy_restore" tools:ignore="MissingTranslation">Restore selected copy</string>
+    <string name="astra_copy_empty" tools:ignore="MissingTranslation">No automatic copies yet. They will appear on the next launch.</string>
+    <string name="astra_world_play" tools:ignore="MissingTranslation">Play world</string>
+    <string name="astra_world_quick_play_reason" tools:ignore="MissingTranslation">Requires Minecraft 1.20+</string>
+    <string name="astra_world_back" tools:ignore="MissingTranslation">Worlds</string>
+    <string name="astra_world_choose" tools:ignore="MissingTranslation">Select a world</string>
+    <string name="astra_copy_choose" tools:ignore="MissingTranslation">Select a copy, then restore. Your current world will be copied first.</string>
+    <string name="astra_crash_rotate" tools:ignore="MissingTranslation">Rotate screen</string>
+</resources>
