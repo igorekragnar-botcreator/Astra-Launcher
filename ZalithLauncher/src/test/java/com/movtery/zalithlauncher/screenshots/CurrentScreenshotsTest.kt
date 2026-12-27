@@ -238,8 +238,9 @@ class CurrentScreenshotsTest {
     @Test fun settingsSearch() {
         val navigation = ScreenBackStackViewModel()
         navigation.mainScreen.currentKey = navigation.settingsScreen
+        val events = EventViewModel()
         capture("settings-search") {
-            SettingsScreen(navigation.settingsScreen, navigation, {}, EventViewModel(), {})
+            SettingsScreen(navigation.settingsScreen, navigation, {}, events, {})
         }
         compose.onNode(hasSetTextAction()).performTextInput("zz-no-such-setting")
         compose.onNodeWithText("Ничего не найдено. Попробуйте другое слово.").assertExists()
