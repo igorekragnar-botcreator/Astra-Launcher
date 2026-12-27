@@ -9,6 +9,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -24,6 +25,8 @@ import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.context.refreshContext
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionConfig
+import com.movtery.zalithlauncher.game.version.installed.VersionsManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.movtery.zalithlauncher.game.version.installed.VersionType
 import com.movtery.zalithlauncher.game.version.installed.VersionInfo
 import com.movtery.zalithlauncher.game.renderer.Renderers
@@ -110,14 +113,36 @@ class CurrentScreenshotsTest {
         }
     }
 
-    @Test fun home() {
+    private fun homeFixture(installed: Boolean) {
+        val versions = if(installed) listOf("Лесная застава", "Тихая гавань", "Небесный архипелаг").map { name ->
+            val home = File(GlobalContext.filesDir, "horizon-game").apply { mkdirs() }
+            val folder = File(home, "versions/$name").apply { mkdirs() }
+            Version(name, home.absolutePath, VersionConfig(folder),
+                VersionInfo("1.21.4", VersionInfo.QuickPlay(true,true,true), emptyList()),
+                true, VersionType.VANILLA)
+        } else emptyList()
+        @Suppress("UNCHECKED_CAST")
+        val state=VersionsManager::class.java.getDeclaredField("_versions")
+            .apply { isAccessible=true }.get(null) as MutableStateFlow<List<Version>>
+        state.value=versions
+        @Suppress("UNCHECKED_CAST")
+        val current=VersionsManager::class.java.getDeclaredField("_currentVersion")
+            .apply { isAccessible=true }.get(null) as MutableStateFlow<Version?>
+        current.value=versions.firstOrNull()
         val navigation = ScreenBackStackViewModel()
         navigation.mainScreen.currentKey = NormalNavKey.LauncherMain
-        capture("home") {
-            LauncherScreen(navigation, {}, {}, { _, _ -> }, {}, {})
+        capture(if(installed) "home" else "home-empty") {
+            Column {
+                Box(androidx.compose.ui.Modifier.weight(1f)) {
+                    LauncherScreen(navigation, {}, {}, { _, _ -> }, {}, {})
+                }
+                HorizonBottomBar(0,{},{},{},{},{},{},{})
+            }
         }
-        compose.onNodeWithText("Скачать версию").assertExists()
+        compose.onNodeWithText(if(installed) "Лесная застава" else "Скачать версию").assertExists()
     }
+    @Test fun home() = homeFixture(true)
+    @Test fun homeEmpty() = homeFixture(false)
 
     @Test fun download() {
         // Seed the real repository before composition: no live network, stable list.

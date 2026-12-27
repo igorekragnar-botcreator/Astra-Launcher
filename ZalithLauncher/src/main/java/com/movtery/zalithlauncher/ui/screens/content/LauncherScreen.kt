@@ -113,7 +113,7 @@ import kotlin.math.roundToInt
  * The deck is a permanent part of the layout instead of a draggable upstream action menu.
  */
 @Composable
-fun LauncherScreen(
+fun LegacyLauncherScreen(
     backStackViewModel: ScreenBackStackViewModel,
     navigateToVersions: (Version) -> Unit,
     onLaunchGame: (Version?) -> Unit,

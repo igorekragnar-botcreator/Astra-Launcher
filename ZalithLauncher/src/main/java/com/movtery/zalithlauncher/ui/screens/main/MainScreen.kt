@@ -30,6 +30,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -107,7 +108,7 @@ import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.ui.screens.navigateTo
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
-import com.movtery.zalithlauncher.ui.theme.AstraBackdrop
+import com.movtery.zalithlauncher.ui.screens.content.HorizonBottomBar
 import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
@@ -176,7 +177,7 @@ fun MainScreen(
 
     val backgroundColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
-    } else Color.Transparent
+    } else MaterialTheme.colorScheme.surface
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -184,53 +185,14 @@ fun MainScreen(
         contentColor = onBackgroundColor()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (!isBackgroundValid) {
-                AstraBackdrop()
-            }
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                AstraNavRail(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(NavRailWidth),
-                    mainScreenKey = mainScreenKey,
-                    inLauncherScreen = inLauncherScreen,
-                    taskRunning = tasks.isNotEmpty(),
-                    isTasksExpanded = isTaskMenuExpanded,
-                    onHome = toMainScreen,
-                    onDownload = {
-                        screenBackStackModel.navigateToDownload()
-                    },
-                    onMultiplayer = {
-                        screenBackStackModel.mainScreen.removeAndNavigateTo(
-                            removes = screenBackStackModel.clearBeforeNavKeys,
-                            screenKey = NormalNavKey.Multiplayer
-                        )
-                    },
-                    onSettings = {
-                        screenBackStackModel.mainScreen.removeAndNavigateTo(
-                            removes = screenBackStackModel.clearBeforeNavKeys,
-                            screenKey = screenBackStackModel.settingsScreen
-                        )
-                    },
-                    onFileManager = {
-                        eventViewModel.sendEvent(
-                            EventViewModel.Event.OpenFileManager(
-                                rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                            )
-                        )
-                    },
-                    onTasks = {
-                        changeTasksExpandedState()
-                    },
-                )
+            Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
 
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                 ) {
-                    if (!inLauncherScreen) {
+                    if (!inLauncherScreen && mainScreenKey !is NestedNavKey.Download && mainScreenKey !is NestedNavKey.Settings && mainScreenKey !is NormalNavKey.Multiplayer) {
                         ScreenHeader(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -270,6 +232,33 @@ fun MainScreen(
                             changeTasksExpandedState()
                         }
                     }
+                }
+                if (inLauncherScreen || mainScreenKey is NestedNavKey.Download ||
+                    mainScreenKey is NestedNavKey.Settings || mainScreenKey is NormalNavKey.Multiplayer) {
+                    HorizonBottomBar(
+                        selected = when(mainScreenKey) {
+                            is NestedNavKey.Download -> 1
+                            is NormalNavKey.Multiplayer -> 2
+                            is NestedNavKey.Settings -> 3
+                            else -> 0
+                        },
+                        onHome = toMainScreen,
+                        onCatalog = { screenBackStackModel.navigateToDownload() },
+                        onNetwork = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.Multiplayer)
+                        },
+                        onSettings = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen)
+                        },
+                        onFiles = { eventViewModel.sendEvent(EventViewModel.Event.OpenFileManager(
+                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath)) },
+                        onTasks = { changeTasksExpandedState() },
+                        onPlay = { eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(null)) }
+                    )
                 }
             }
         }
