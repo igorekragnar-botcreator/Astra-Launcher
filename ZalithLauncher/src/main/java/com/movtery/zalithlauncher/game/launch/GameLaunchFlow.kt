@@ -52,13 +52,20 @@ import com.movtery.zalithlauncher.utils.GSON
 import com.movtery.zalithlauncher.utils.network.isNetworkAvailable
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 private const val TAG = "GameLaunchFlow"
+
+class BackupFailurePrompt(val reason: String) {
+    internal val decision = CompletableDeferred<Boolean>()
+}
 
 /** 账号凭据已被服务端拒绝 */
 private class LaunchReloginRequired(
@@ -78,6 +85,22 @@ private class LaunchCheckFailed(
 class GameLaunchFlow(scope: CoroutineScope) {
     private val taskExecutor = TaskFlowExecutor(scope)
     val tasksFlow: StateFlow<List<TitledTask>> = taskExecutor.tasksFlow
+    private val _backupFailure = MutableStateFlow<BackupFailurePrompt?>(null)
+    val backupFailure: StateFlow<BackupFailurePrompt?> = _backupFailure.asStateFlow()
+
+    fun launchWithoutBackup() {
+        _backupFailure.value?.decision?.complete(true)
+    }
+
+    private suspend fun confirmWithoutBackup(error: Exception): Boolean {
+        val prompt = BackupFailurePrompt(error.message ?: error.toString())
+        _backupFailure.value = prompt
+        return try {
+            prompt.decision.await()
+        } finally {
+            if (_backupFailure.value === prompt) _backupFailure.value = null
+        }
+    }
 
     /**
      * 启动游戏
@@ -133,6 +156,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
      * 取消当前的启动流程
      */
     fun cancel() {
+        _backupFailure.value?.decision?.cancel()
+        _backupFailure.value = null
         taskExecutor.cancel()
     }
 
@@ -219,14 +244,19 @@ class GameLaunchFlow(scope: CoroutineScope) {
             ) { _ ->
                 try {
                     val coroutine = currentCoroutineContext()
-                    WorldBackups(
-                        VersionFolders.SAVES.getDir(version.getGameDir()),
+                    BackupLaunchGate(
                         ensureGameStopped = {
                             check(listBlockingProcesses(context).isEmpty()) {
                                 context.getString(R.string.world_backups_close_game)
                             }
                         }
-                    ).backupAll { coroutine.ensureActive() }
+                    ).prepare(
+                        backup = {
+                            WorldBackups(VersionFolders.SAVES.getDir(version.getGameDir()))
+                                .backupAll { coroutine.ensureActive() }
+                        },
+                        confirmWithoutBackup = ::confirmWithoutBackup
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -234,7 +264,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                         title = androidText(R.string.world_backups_failed),
                         message = androidText(R.string.world_backups_launch_failed, e.message ?: e.toString())
                     ))
-                    throw e // Never launch with an incomplete backup.
+                    throw e // Busy games/world locks must never offer a bypass.
                 }
             }
 
@@ -243,6 +273,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 icon = R.drawable.ic_rocket_launch_filled,
                 title = androidText(R.string.main_launch_game)
             ) { _ ->
+                currentCoroutineContext().ensureActive()
+                check(listBlockingProcesses(context).isEmpty()) {
+                    context.getString(R.string.world_backups_close_game)
+                }
                 runGame(context, version, account)
                 exitActivity()
             }

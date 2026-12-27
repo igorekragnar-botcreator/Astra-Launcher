@@ -80,20 +80,32 @@ So: on an emulator use 26.1 or older, or a device with Vulkan 1.3 for 26.2+.
 
 ### World backups
 
-Before each game launch, Astra compresses every world in that game folder into
-a ZIP archive and keeps the newest **three archives per world folder**. This
-also applies to Quick Play and multiplayer launches. Backups use fast compression
-and live in `<game directory>/.astra-world-backups/<world folder>/`, outside
-Minecraft's `saves` list. Large worlds need extra storage and delay launch.
-If a backup fails, launch stops rather than silently running without a copy.
-The existing manual folder-copy action is unchanged.
+Before each game launch (including Quick Play and multiplayer), Astra checks
+every world in that game folder. A world is compressed only when its contents
+or directory structure differ from its newest valid ZIP archive. File contents
+are checked with SHA-256, not just timestamps or sizes, so deleted files,
+same-size edits, restored timestamps and a just-restored world are detected.
+An untouched world's older history is not rotated away by unrelated launches.
+The checks still read world files and validate the archive, so large worlds
+can delay launch even when no new ZIP is necessary.
+
+The newest **three archives per world folder** are kept using fast compression,
+outside Minecraft's `saves` list at
+`<game directory>/.astra-world-backups/<world folder>/`.
+On a backup error, launch stops and shows the reason. Cancel and fix the problem,
+or explicitly choose **Launch without backup** for that launch only. The choice
+is never saved. Cancellation and the guard against another running game cannot
+be bypassed. The existing manual folder-copy action is unchanged.
 
 Open a world's menu in the saves manager, choose **Automatic backups**, then
 tap **Restore** beside a date. Close Minecraft first. Astra validates and extracts
-the archive separately and backs up the current world before replacing it.
-That safety copy counts toward the three retained archives. A failed restore
-leaves the current world in place or preserves it in `restore-previous` beside
-the archives; the next launch retries recovery before starting Minecraft.
+the archive separately and ensures there is a copy of the current world before
+replacing it. That safety copy counts toward the three retained archives.
+Old archives are pruned only after the entire backup batch or restore succeeds.
+Failures preserve existing archives and may temporarily leave more than three
+copies; cleanup is retried after the next successful backup.
+A failed restore leaves the current world in place or preserves it in
+`restore-previous` beside the archives; the next launch retries recovery.
 If recovery cannot finish, the error includes the preserved folder's path.
 Never delete that folder while recovery is pending.
 
@@ -101,14 +113,23 @@ These are local recovery copies, not off-device backups: deleting the game
 directory also deletes its archives. History is associated with the world folder
 name; renaming or deleting a world does not delete or move its old archives.
 
-**По-русски:** перед каждым запуском все миры выбранной игровой папки
-сохраняются в ZIP; остаются три последних архива каждой папки мира.
-Большие миры требуют свободного места и увеличивают время запуска.
-При ошибке копирования запуск останавливается. В меню мира откройте
-**Автокопии миров** и нажмите **Восстановить** у нужной даты.
-Сначала сохранится текущий мир; эта копия тоже входит в лимит из трёх.
-Перед восстановлением закройте Minecraft. Если замена или возврат папки
-не удались, текущий мир остаётся в `restore-previous`; путь будет в ошибке,
+**По-русски:** перед каждым запуском проверяются все миры игровой папки,
+но новый ZIP создаётся только для изменённого мира. Сравнивается содержимое
+файлов (SHA-256) и структура папок с самым новым проверенным архивом,
+а не только размер и время изменения. Запуски на сервере или в другом мире
+не вытесняют историю нетронутого мира. Проверка всё равно читает данные,
+поэтому большой мир может задержать запуск даже без новой копии.
+Хранятся три последних архива каждой папки мира.
+
+При ошибке запуск останавливается и показывает причину. Можно отменить,
+устранить проблему или явно выбрать **Запустить без копии** только на этот раз.
+Разрешение не запоминается; отмену и запрет запуска при работающей игре обойти
+нельзя. В меню мира откройте **Автокопии миров** и нажмите **Восстановить**
+у нужной даты. Сначала обеспечивается копия текущего мира; она входит в лимит
+из трёх. Старые архивы удаляются только после успеха всей операции.
+После ошибки их может временно остаться больше трёх — до следующего успешного
+копирования. Перед восстановлением закройте Minecraft. Если замена или возврат
+папки не удались, текущий мир остаётся в `restore-previous`; путь будет в ошибке,
 а следующий запуск повторит восстановление. Не удаляйте эту папку.
 Копии находятся в `.astra-world-backups` рядом с `saves`, поэтому удаление
 всей игровой папки удалит и их. При переименовании мира старые архивы

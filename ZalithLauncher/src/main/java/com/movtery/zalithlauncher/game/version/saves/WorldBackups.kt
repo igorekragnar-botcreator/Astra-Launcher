@@ -4,11 +4,15 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.file.Files
+import java.nio.channels.OverlappingFileLockException
+import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.CRC32
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+
+class WorldInUseException(cause: Throwable? = null) : IOException("World is open in Minecraft", cause)
 
 /**
  * Compressed snapshots live outside saves, scoped to the actual game directory.
@@ -29,10 +33,13 @@ class WorldBackups(
         root.listFiles()?.filter { it.isDirectory }?.forEach { recover(File(savesDir, it.name)) }
         if (!savesDir.exists()) return@synchronized
         val worlds = savesDir.listFiles() ?: throw IOException("Cannot read $savesDir")
-        worlds.filter { it.isDirectory && File(it, "level.dat").isFile }.forEach {
+        val validWorlds = worlds.filter { it.isDirectory && File(it, "level.dat").isFile }.sortedBy { it.name }
+        validWorlds.forEach {
             checkCancelled()
             withWorldLock(it) { backup(it, checkCancelled) }
         }
+        // A later world's failure must not discard an earlier world's history.
+        validWorlds.forEach(::prune)
     }
 
     fun archives(world: File): List<File> = synchronized(monitor) {
@@ -64,6 +71,7 @@ class WorldBackups(
                 }
                 // A checked ZIP of the previous world also remains in the archive list.
                 previous.deleteRecursively()
+                prune(world)
             } finally {
                 stage.deleteRecursively()
             }
@@ -73,6 +81,16 @@ class WorldBackups(
     private fun backup(world: File, checkCancelled: () -> Unit): File {
         validateWorld(world)
         recover(world)
+        val contents = fingerprint(world, checkCancelled)
+        val existing = archives(world)
+        val latestValid = existing.firstNotNullOfOrNull {
+            try {
+                it to verify(it, checkCancelled)
+            } catch (_: IOException) {
+                null
+            }
+        }
+        if (latestValid != null && latestValid.second == contents) return latestValid.first
         val dir = archiveDir(world)
         if (!dir.isDirectory && !dir.mkdirs()) throw IOException("Cannot create $dir")
         val pending = File(dir, "${UUID.randomUUID()}.partial")
@@ -115,25 +133,27 @@ class WorldBackups(
             verify(pending, checkCancelled)
             checkCancelled()
             if (!move(pending, archive)) throw IOException("Cannot publish $archive")
-            // Old good archives survive any failure before publication.
-            archives(world).drop(3).forEach {
-                if (!it.delete()) throw IOException("Cannot rotate $it")
-            }
             return archive
         } finally {
             pending.delete()
         }
     }
 
-    private fun verify(archive: File, checkCancelled: () -> Unit = {}) {
+    private fun verify(archive: File, checkCancelled: () -> Unit = {}): Map<String, String?> {
+        val contents = sortedMapOf<String, String?>()
         ZipFile(archive).use { zip ->
             if (zip.getEntry("level.dat") == null) throw IOException("Missing level.dat")
             val names = hashSetOf<String>()
             zip.entries().asSequence().forEach { entry ->
                 checkCancelled()
                 if (!names.add(entry.name)) throw IOException("Duplicate ZIP entry")
+                if (entry.name.startsWith("/") || entry.name.split('/').any { it == ".." || it == "." }) {
+                    throw IOException("Unsafe ZIP path")
+                }
+                if (entry.name == "session.lock") return@forEach
                 if (!entry.isDirectory) {
                     val crc = CRC32()
+                    val digest = MessageDigest.getInstance("SHA-256")
                     var size = 0L
                     zip.getInputStream(entry).use { input ->
                         val buffer = ByteArray(64 * 1024)
@@ -142,12 +162,58 @@ class WorldBackups(
                             val count = input.read(buffer)
                             if (count < 0) break
                             crc.update(buffer, 0, count)
+                            digest.update(buffer, 0, count)
                             size += count
                         }
                     }
                     if (size != entry.size || crc.value != entry.crc) throw IOException("Damaged ZIP entry")
+                    contents[entry.name] = digest.digest().toHex()
+                } else {
+                    contents[entry.name] = null
                 }
             }
+        }
+        return contents
+    }
+
+    /** No size/mtime shortcut: deletion, same-size edits and restored timestamps must be noticed. */
+    private fun fingerprint(world: File, checkCancelled: () -> Unit): Map<String, String?> {
+        val contents = sortedMapOf<String, String?>()
+        fun visit(file: File) {
+            checkCancelled()
+            if (Files.isSymbolicLink(file.toPath())) throw IOException("Symbolic link: $file")
+            val name = file.relativeTo(world).invariantSeparatorsPath
+            if (name == "session.lock") return
+            if (file.isDirectory) {
+                if (name.isNotEmpty()) contents["$name/"] = null
+                (file.listFiles() ?: throw IOException("Cannot read $file")).forEach(::visit)
+            } else {
+                val digest = MessageDigest.getInstance("SHA-256")
+                file.inputStream().buffered().use { input ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        checkCancelled()
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
+                contents[name] = digest.digest().toHex()
+            }
+        }
+        visit(world)
+        return contents
+    }
+
+    private fun ByteArray.toHex() = joinToString("") { (it.toInt() and 255).toString(16).padStart(2, '0') }
+
+    private fun prune(world: File) {
+        // Publication / restore has already succeeded. Cleanup failure only means extra copies,
+        // never a failed operation after some of the old archives have already been removed.
+        try {
+            archives(world).drop(3).forEach { it.delete() }
+        } catch (_: Exception) {
+            // Retry after the next successful launch backup.
         }
     }
 
@@ -202,7 +268,11 @@ class WorldBackups(
         val lockFile = File(world, "session.lock")
         if (Files.isSymbolicLink(lockFile.toPath())) throw IOException("Symbolic session lock")
         RandomAccessFile(lockFile, "rw").use { file ->
-            val lock = file.channel.tryLock() ?: throw IOException("World is open in Minecraft")
+            val lock = try {
+                file.channel.tryLock() ?: throw WorldInUseException()
+            } catch (e: OverlappingFileLockException) {
+                throw WorldInUseException(e)
+            }
             try {
                 return action()
             } finally {
