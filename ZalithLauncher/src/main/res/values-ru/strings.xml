@@ -1235,4 +1235,16 @@
     <string name="guide_editor_save">Закончив редактирование, не забудьте сохранить раскладку!</string>
     <string name="guide_tip_blank">Коснитесь пустого места, чтобы перейти к следующему шагу</string>
     <string name="guide_tip_finish">Коснитесь пустого места, чтобы завершить руководство</string>
+
+    <!-- Automatic world backups -->
+    <string name="world_backups_preparing">Копирование миров (последние 3 копии)</string>
+    <string name="world_backups_title">Автокопии миров</string>
+    <string name="world_backups_failed">Ошибка копирования мира</string>
+    <string name="world_backups_launch_failed">Запуск остановлен: не удалось сохранить копию мира. Освободите место или закройте Minecraft и повторите. Миры не заменены. Подробности: %1$s</string>
+    <string name="world_backups_operation_failed">Операция остановлена. Текущий мир сохранён (если нужно восстановление, путь указан ниже). Освободите место или закройте Minecraft и повторите. Подробности: %1$s</string>
+    <string name="world_backups_restore_help">Нажмите на архив для восстановления. Сначала сохранится копия текущего мира. Перед каждым запуском сжимаются все миры этой игровой папки; хранятся последние 3 архива каждого мира. Это занимает место и может задержать запуск. Перед восстановлением закройте Minecraft.</string>
+    <string name="world_backups_restore">Восстановить · %1$s</string>
+    <string name="world_backups_loading">Загрузка копий…</string>
+    <string name="world_backups_empty">Автокопий пока нет. Они появятся при следующем запуске.</string>
+    <string name="world_backups_close_game">Перед копированием или восстановлением закройте Minecraft и установщики Java.</string>
 </resources>

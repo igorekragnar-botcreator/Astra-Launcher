@@ -32,6 +32,7 @@ sealed interface SavesOperation {
     data class RenameSave(val saveData: SaveData) : SavesOperation
     /** 备份存档输入对话框 */
     data class BackupSave(val saveData: SaveData) : SavesOperation
+    data class RestoreBackup(val saveData: SaveData) : SavesOperation
     /** 删除存档对话框 */
     data class DeleteSave(val saveData: SaveData) : SavesOperation
 }

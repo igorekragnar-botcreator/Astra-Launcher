@@ -34,11 +34,14 @@ import com.movtery.zalithlauncher.game.account.isReloginRequired
 import com.movtery.zalithlauncher.game.account.microsoft.validateAccessToken
 import com.movtery.zalithlauncher.game.account.refreshMicrosoft
 import com.movtery.zalithlauncher.game.download.game.GameLibDownloader
+import com.movtery.zalithlauncher.game.download.jvm_server.listBlockingProcesses
 import com.movtery.zalithlauncher.game.support.lwjgl3ify.patchLwjgl3ifyIfNeeded
 import com.movtery.zalithlauncher.game.version.download.BaseMinecraftDownloader
 import com.movtery.zalithlauncher.game.version.download.DownloadMode
 import com.movtery.zalithlauncher.game.version.download.MinecraftDownloader
 import com.movtery.zalithlauncher.game.version.installed.Version
+import com.movtery.zalithlauncher.game.version.saves.WorldBackups
+import kotlinx.coroutines.ensureActive
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfoParser
 import com.movtery.zalithlauncher.game.version.mod.AllModReader
@@ -207,6 +210,33 @@ class GameLaunchFlow(scope: CoroutineScope) {
                         submitError = submitError
                     )
                 )
+            }
+
+            addTask(
+                icon = R.drawable.ic_save_filled,
+                title = androidText(R.string.world_backups_preparing),
+                dispatcher = Dispatchers.IO
+            ) { _ ->
+                try {
+                    val coroutine = currentCoroutineContext()
+                    WorldBackups(
+                        VersionFolders.SAVES.getDir(version.getGameDir()),
+                        ensureGameStopped = {
+                            check(listBlockingProcesses(context).isEmpty()) {
+                                context.getString(R.string.world_backups_close_game)
+                            }
+                        }
+                    )
+                        .backupAll { coroutine.ensureActive() }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    submitError(ErrorViewModel.ThrowableMessage(
+                        title = androidText(R.string.world_backups_failed),
+                        message = androidText(R.string.world_backups_launch_failed, e.message ?: e.toString())
+                    ))
+                    throw e // Never launch with an incomplete backup.
+                }
             }
 
             //启动游戏

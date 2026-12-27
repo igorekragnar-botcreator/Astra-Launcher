@@ -77,6 +77,43 @@ The x86_64 build was installed on an Android 16 emulator (Pixel 6 profile,
 
 So: on an emulator use 26.1 or older, or a device with Vulkan 1.3 for 26.2+.
 
+
+### World backups
+
+Before each game launch, Astra compresses every world in that game folder into
+a ZIP archive and keeps the newest **three archives per world folder**. This
+also applies to Quick Play and multiplayer launches. Backups use fast compression
+and live in `<game directory>/.astra-world-backups/<world folder>/`, outside
+Minecraft's `saves` list. Large worlds need extra storage and delay launch.
+If a backup fails, launch stops rather than silently running without a copy.
+The existing manual folder-copy action is unchanged.
+
+Open a world's menu in the saves manager, choose **Automatic backups**, then
+tap **Restore** beside a date. Close Minecraft first. Astra validates and extracts
+the archive separately and backs up the current world before replacing it.
+That safety copy counts toward the three retained archives. A failed restore
+leaves the current world in place or preserves it in `restore-previous` beside
+the archives; the next launch retries recovery before starting Minecraft.
+If recovery cannot finish, the error includes the preserved folder's path.
+Never delete that folder while recovery is pending.
+
+These are local recovery copies, not off-device backups: deleting the game
+directory also deletes its archives. History is associated with the world folder
+name; renaming or deleting a world does not delete or move its old archives.
+
+**По-русски:** перед каждым запуском все миры выбранной игровой папки
+сохраняются в ZIP; остаются три последних архива каждой папки мира.
+Большие миры требуют свободного места и увеличивают время запуска.
+При ошибке копирования запуск останавливается. В меню мира откройте
+**Автокопии миров** и нажмите **Восстановить** у нужной даты.
+Сначала сохранится текущий мир; эта копия тоже входит в лимит из трёх.
+Перед восстановлением закройте Minecraft. Если замена или возврат папки
+не удались, текущий мир остаётся в `restore-previous`; путь будет в ошибке,
+а следующий запуск повторит восстановление. Не удаляйте эту папку.
+Копии находятся в `.astra-world-backups` рядом с `saves`, поэтому удаление
+всей игровой папки удалит и их. При переименовании мира старые архивы
+остаются под прежним именем. Ручная копия папки работает как раньше.
+
 ## Configuration
 
 No build-time configuration is required. Optional properties live in

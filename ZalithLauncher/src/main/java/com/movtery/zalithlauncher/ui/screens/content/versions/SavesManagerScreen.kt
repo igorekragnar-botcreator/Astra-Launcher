@@ -44,6 +44,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -85,11 +87,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.COPY_LABEL_SAVE_SEED
+import com.movtery.zalithlauncher.game.download.jvm_server.listBlockingProcesses
 import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.VersionInfo
 import com.movtery.zalithlauncher.game.version.saves.SaveData
+import com.movtery.zalithlauncher.game.version.saves.WorldBackups
 import com.movtery.zalithlauncher.game.version.saves.isCompatible
 import com.movtery.zalithlauncher.game.version.saves.parseLevelDatFile
 import com.movtery.zalithlauncher.game.version.saves.unpackSaveZip
@@ -264,6 +268,7 @@ fun SavesManagerScreen(
     swapToDownload: () -> Unit,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
+    val context = LocalContext.current
     if (!version.isValid()) {
         backToMainScreen()
         return
@@ -310,9 +315,19 @@ fun SavesManagerScreen(
                     fun runProgress(task: () -> Unit) {
                         operationScope.launch(Dispatchers.IO) {
                             savesOperation = SavesOperation.Progress
-                            task()
-                            savesOperation = SavesOperation.None
-                            viewModel.refresh()
+                            try {
+                                task()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                submitError(ErrorViewModel.ThrowableMessage(
+                                    title = androidText(R.string.world_backups_failed),
+                                    message = androidText(R.string.world_backups_operation_failed, e.message ?: e.toString())
+                                ))
+                            } finally {
+                                savesOperation = SavesOperation.None
+                                viewModel.refresh()
+                            }
                         }
                     }
                     SaveOperation(
@@ -330,6 +345,18 @@ fun SavesManagerScreen(
                         backupSave = { saveData, name ->
                             runProgress {
                                 FileUtils.copyDirectory(saveData.saveFile, File(savesDir, name))
+                            }
+                        },
+                        restoreBackup = { saveData, archive ->
+                            runProgress {
+                                WorldBackups(
+                                    savesDir,
+                                    ensureGameStopped = {
+                                        check(listBlockingProcesses(context).isEmpty()) {
+                                            context.getString(R.string.world_backups_close_game)
+                                        }
+                                    }
+                                ).restore(saveData.saveFile, archive)
                             }
                         },
                         deleteSave = { saveData ->
@@ -723,6 +750,9 @@ private fun SaveItemLayout(
                     onBackupClick = {
                         updateOperation(SavesOperation.BackupSave(saveData))
                     },
+                    onRestoreClick = {
+                        updateOperation(SavesOperation.RestoreBackup(saveData))
+                    },
                     onDeleteClick = {
                         updateOperation(SavesOperation.DeleteSave(saveData))
                     }
@@ -848,6 +878,7 @@ private fun SaveOperationMenu(
     onQuickPlayClick: () -> Unit = {},
     onRenameClick: () -> Unit = {},
     onBackupClick: () -> Unit = {},
+    onRestoreClick: () -> Unit = {},
     onDeleteClick: () -> Unit = {}
 ) {
     Row {
@@ -924,6 +955,13 @@ private fun SaveOperationMenu(
                 }
             )
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.world_backups_title)) },
+                onClick = {
+                    onRestoreClick()
+                    menuExpanded = false
+                }
+            )
+            DropdownMenuItem(
                 text = { Text(text = stringResource(R.string.generic_delete)) },
                 leadingIcon = {
                     Icon(
@@ -949,6 +987,7 @@ private fun SaveOperation(
     quickPlay: (saveName: String) -> Unit,
     renameSave: (SaveData, String) -> Unit,
     backupSave: (SaveData, String) -> Unit,
+    restoreBackup: (SaveData, File) -> Unit,
     deleteSave: (SaveData) -> Unit
 ) {
     when (savesOperation) {
@@ -988,6 +1027,51 @@ private fun SaveOperation(
                 onConfirm = { value ->
                     backupSave(saveData, value)
                     updateOperation(SavesOperation.None)
+                }
+            )
+        }
+        is SavesOperation.RestoreBackup -> {
+            val world = savesOperation.saveData.saveFile
+            var archives by remember(world) { mutableStateOf<List<File>?>(null) }
+            var loadFailed by remember(world) { mutableStateOf(false) }
+            LaunchedEffect(world) {
+                try {
+                    archives = withContext(Dispatchers.IO) { WorldBackups(savesDir).archives(world) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    loadFailed = true
+                }
+            }
+            AlertDialog(
+                onDismissRequest = { updateOperation(SavesOperation.None) },
+                title = { Text(stringResource(R.string.world_backups_title)) },
+                text = {
+                    Column {
+                        Text(stringResource(R.string.world_backups_restore_help))
+                        when {
+                            loadFailed -> Text(stringResource(R.string.world_backups_failed))
+                            archives == null -> Text(stringResource(R.string.world_backups_loading))
+                            archives!!.isEmpty() -> Text(stringResource(R.string.world_backups_empty))
+                            else -> archives!!.forEach { archive ->
+                                val timestamp = archive.name.substringBefore('-').toLongOrNull()
+                                    ?: archive.lastModified()
+                                TextButton(onClick = {
+                                    restoreBackup(savesOperation.saveData, archive)
+                                }) {
+                                    Text(stringResource(
+                                        R.string.world_backups_restore,
+                                        formatDate(Date(timestamp), stringResource(R.string.date_format))
+                                    ))
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { updateOperation(SavesOperation.None) }) {
+                        Text(stringResource(R.string.generic_cancel))
+                    }
                 }
             )
         }

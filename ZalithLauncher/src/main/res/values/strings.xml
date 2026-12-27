@@ -1544,4 +1544,16 @@
     <string name="guide_tip_blank">Tap any blank area to continue to the next step</string>
     <!-- Next-step hint shown near a screen corner during the final guide step; tapping any blank area finishes the whole guide -->
     <string name="guide_tip_finish">Tap any blank area to finish the guide</string>
+
+    <!-- Automatic world backups -->
+    <string name="world_backups_preparing">Backing up worlds (last 3 per world)</string>
+    <string name="world_backups_title">Automatic backups</string>
+    <string name="world_backups_failed">World backup error</string>
+    <string name="world_backups_launch_failed">Game launch stopped because a world could not be backed up. Free storage or close Minecraft and try again. Your worlds have not been replaced. Details: %1$s</string>
+    <string name="world_backups_operation_failed">Operation stopped. The current world has been kept (if recovery is needed, its location is shown below). Free storage or close Minecraft and try again. Details: %1$s</string>
+    <string name="world_backups_restore_help">Tap an archive to restore it. Your current world is backed up first. Before each launch all worlds in this game folder are compressed; the last 3 archives per world are kept. This uses storage and may delay launch. Close Minecraft before restoring.</string>
+    <string name="world_backups_restore">Restore · %1$s</string>
+    <string name="world_backups_loading">Loading backups…</string>
+    <string name="world_backups_empty">No automatic backups yet. They appear after the next launch.</string>
+    <string name="world_backups_close_game">Close Minecraft and Java installers before working with world backups.</string>
 </resources>
