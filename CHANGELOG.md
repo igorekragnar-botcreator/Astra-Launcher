@@ -16,6 +16,15 @@ the git lineage of the fork point.
 - Guard older Android pen APIs and USB receiver registration, correct SDL surface
   format, load file-manager settings off the UI thread, and use configuration-aware
   localized text in the server refresh callback.
+- Worlds use an adaptive list/detail layout and an explicit select-then-restore
+  copy timeline. Failed pre-launch backups offer Retry, launch without a copy,
+  or Cancel; crash recovery actions stay outside scrolling advice.
+- Import/export a supported subset of FCL v21 and ZL2 keyboard control layouts,
+  rejecting unsupported behavior instead of silently dropping it.
+- Sanitize common tokens, credentials and private paths before log HTTP uploads;
+  local logs stay unchanged. Filtering is best-effort: review before sharing.
+- Renderer fallback handles missing/empty registries and revalidates declared
+  Minecraft compatibility at launch, before native loading.
 - Includes all Astra 1.6 reliability fixes. This staging version is not a public release.
 
 ## Astra 1.6

@@ -123,8 +123,8 @@ scene) are ready, rather than photographing async placeholders.
 
 Pure JVM tests cover seed determinism, palette/opacity, different folder art,
 reuse, LRU eviction and a 30-change bounded-cache loop. This is **not** a memory,
-GPU or frame-time measurement on a 3 GB phone. No animation is implemented in
-this checkpoint; animation settings/accessibility and real-device stress checks
+GPU or frame-time measurement on a 3 GB phone. No animation was implemented in
+that initial checkpoint; the later 1.7 checkpoint adds crossfade and reduced-motion support; animation settings/accessibility and real-device stress checks
 are still required before completing handoff step 2.
 
 
@@ -149,3 +149,38 @@ performance, account login, multiplayer sessions, downloads or Minecraft startup
 Legacy cards/servers remain available from the home action rather than losing
 their binding/settings/ping features. Full accordion server migration, drag reorder
 and shared-bounds scene transitions remain follow-up design work.
+
+
+## Integrated 1.7 staging validation
+
+The full launcher JVM suite was rerun after merging main `0e5fd37`, the Horizon
+UI, Worlds/Crash and reliability changes: **201 tests, zero failures, errors or
+skips** (`:ZalithLauncher:testDebugUnitTest --rerun`). This includes 14 current
+screen checks, 9 Worlds/Crash checks and the logic-level backup retry, control
+conversion, log sanitization and renderer selection tests.
+
+Run `--tests '*HorizonWorldsCrashTest*'` to regenerate the additional production
+Compose captures under `ZalithLauncher/build/screenshots/worlds-crash/`:
+`worlds-split.png`, `worlds-compact.png`, `copy-timeline.png`,
+`crash-recovery.png`, `crash-share.png`, and `crash-compact-en.png`.
+The copy checks prove selection alone does not restore, the explicit restore
+callback receives the selected archive, and an open game disables restore.
+The crash checks prove primary actions remain visible with long advice.
+These are callback/semantics checks, not actual archive restoration or a native
+Minecraft crash/relaunch.
+
+Lint comparison against main: **1491 → 1486 errors**, **178 → 187 warnings**,
+4 hints unchanged. All five prior non-translation/non-vendored-permission error
+categories were fixed. Remaining errors are 1435 MissingTranslation and 51
+MissingPermission findings in vendored SDL Bluetooth code. The nine additional
+warnings are now-unused legacy resource strings; Gradle transform cache hashes
+were normalized when comparing native-alignment warning identities.
+Lint still exits nonzero; no global suppression or baseline was introduced.
+
+Release builds use JDK 21, `-Darch=arm64` / `-Darch=x86_64`,
+`:ZalithLauncher:assembleRelease` and a **temporary, untracked** Gradle init
+script setting release `signingConfig = null` in `androidComponents.finalizeDsl`.
+Both version 1.7 / 10700 single-ABI APKs were built successfully. They are
+unsigned staging artifacts, not installable release packages: `apksigner verify`
+rejects them for missing signature metadata. No key, password, public release
+or latest-version feed change is part of this work.
