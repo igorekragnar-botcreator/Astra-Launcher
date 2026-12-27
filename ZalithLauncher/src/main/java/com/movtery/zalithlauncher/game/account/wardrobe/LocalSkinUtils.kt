@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.account.wardrobe
 
 import android.graphics.Bitmap
+import com.movtery.zalithlauncher.game.account.Account
 import android.graphics.BitmapFactory
 import androidx.core.graphics.alpha
 import com.movtery.zalithlauncher.utils.image.isColorMatch
@@ -35,7 +36,7 @@ fun legacyStrFill(str: String, code: Char, length: Int): String {
     }
 }
 
-private fun getLocalUuid(name: String): String {
+fun getLocalUUID(name: String): String {
     val lenHex = name.length.toString(16)
     val lengthPart = legacyStrFill(lenHex, '0', 16)
 
@@ -52,30 +53,9 @@ private fun getLocalUuid(name: String): String {
     }
 }
 
-/**
- * 根据皮肤模型类型，生成 profileId
- */
-fun getLocalUUIDWithSkinModel(userName: String, skinModelType: SkinModelType): String {
-    val baseUuid = getLocalUuid(userName)
-    if (skinModelType == SkinModelType.NONE) return baseUuid
-
-    val prefix = baseUuid.take(27)
-    val a = baseUuid[7].digitToInt(16)
-    val b = baseUuid[15].digitToInt(16)
-    val c = baseUuid[23].digitToInt(16)
-
-    var suffix = baseUuid.substring(27).toLong(16)
-    val maxSuffix = 0xFFFFFL
-
-    repeat(maxSuffix.toInt() + 1) {
-        val currentD = (suffix and 0xFL).toInt()
-        if ((a xor b xor c xor currentD) % 2 == skinModelType.targetParity) {
-            return prefix + suffix.toString(16).padStart(5, '0').uppercase()
-        }
-        suffix = if (suffix == maxSuffix) 0L else suffix + 1
-    }
-
-    return prefix + suffix.toString(16).padStart(5, '0').uppercase()
+/** Update texture metadata without changing the player's saved-world identity. */
+fun Account.updateLocalSkinModel(model: SkinModelType) {
+    skinModelType = model
 }
 
 /**

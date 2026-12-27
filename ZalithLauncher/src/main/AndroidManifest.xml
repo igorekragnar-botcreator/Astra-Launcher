@@ -69,17 +69,45 @@
                 android:name="import_type"
                 android:value="modpack" />
 
+            <!-- MIME-aware providers: never offer modpack import for application/pdf. -->
             <intent-filter>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <action android:name="android.intent.action.VIEW"/>
                 <data android:scheme="file"/>
                 <data android:scheme="content"/>
-                <data android:mimeType="application/*"/>
+                <data android:mimeType="application/zip"/>
+                <data android:mimeType="application/x-zip-compressed"/>
+                <data android:mimeType="application/x-modrinth-modpack+zip"/>
+                <data android:mimeType="application/x-modrinth-modpack"/>
+            </intent-filter>
+            <!-- Generic MIME is safe only when the URI exposes a modpack extension. -->
+            <intent-filter>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="android.intent.action.VIEW"/>
+                <data android:scheme="file"/>
+                <data android:scheme="content"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.mrpack"/>
+                <data android:pathPattern=".*\\.zip"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <!-- File managers that send no MIME type still expose the file name. -->
+            <intent-filter>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <action android:name="android.intent.action.VIEW"/>
+                <data android:scheme="file"/>
+                <data android:scheme="content"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.mrpack"/>
+                <data android:pathPattern=".*\\.zip"/>
             </intent-filter>
             <intent-filter>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <action android:name="android.intent.action.SEND"/>
-                <data android:mimeType="application/*"/>
+                <data android:mimeType="application/zip"/>
+                <data android:mimeType="application/x-zip-compressed"/>
+                <data android:mimeType="application/x-modrinth-modpack+zip"/>
+                <data android:mimeType="application/x-modrinth-modpack"/>
             </intent-filter>
         </activity-alias>
 

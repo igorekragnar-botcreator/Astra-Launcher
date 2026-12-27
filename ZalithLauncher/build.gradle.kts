@@ -138,6 +138,7 @@ android {
         buildConfig = true
         prefab = true
     }
+    sourceSets.getByName("test").resources.directories.add(layout.buildDirectory.dir("generated/gameTestResources").get().asFile.path)
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
@@ -354,4 +355,17 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.ui.test.junit4)
+}
+
+
+// Do not copy tables into test fixtures: test the production version/alias data.
+val prepareGameTestResources by tasks.registering(Copy::class) {
+    from("src/main/assets/game") {
+        include("versions.txt", "version-alias.csv")
+        into("assets/game")
+    }
+    into(layout.buildDirectory.dir("generated/gameTestResources"))
+}
+tasks.matching { it.name == "processDebugUnitTestJavaRes" || it.name == "processReleaseUnitTestJavaRes" }.configureEach {
+    dependsOn(prepareGameTestResources)
 }
