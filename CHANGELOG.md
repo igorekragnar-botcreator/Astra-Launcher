@@ -3,6 +3,19 @@
 All notable changes to this fork are recorded here. Upstream history lives in
 the git lineage of the fork point.
 
+## Astra 1.6
+
+- Automatic local world backups before launch, retaining the three latest
+  archives per world, with recovery from the world manager.
+- Completed the Russian translation of the main interface strings.
+- Plain-language crash explanations and a guarded, one-time memory adjustment
+  and retry for explicit Java heap exhaustion; other causes show advice.
+- **Signing key changed:** the 1.5.1 signing key was lost. Android cannot install
+  1.6 over 1.5.1. Export worlds, settings and other important data before
+  uninstalling the old app; uninstalling can remove app data. Then install 1.6
+  and restore your backup. Future updates must use the new signing key.
+- The Horizon redesign is not included; it is being developed separately for 1.7.
+
 ## Astra 1.5.1
 
 Controls:
