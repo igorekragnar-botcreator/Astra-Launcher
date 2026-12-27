@@ -113,14 +113,18 @@ object Renderers {
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
      * @param retryToFirstOnFailure 如果未找到匹配的渲染器，是否跳回渲染器列表的首个渲染器
      */
-    fun setCurrentRenderer(uniqueIdentifier: String, retryToFirstOnFailure: Boolean = true) {
+    fun setCurrentRenderer(
+        uniqueIdentifier: String,
+        retryToFirstOnFailure: Boolean = true,
+        minecraftVersion: String? = null
+    ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
-        currentRenderer = renderers.find { it.getUniqueIdentifier() == uniqueIdentifier } ?: run {
-            if (retryToFirstOnFailure) {
-                val renderer = renderers[0]
-                Logger.warning(TAG, "Incompatible renderer $uniqueIdentifier will be replaced with ${renderer.getUniqueIdentifier()} (${renderer.getRendererName()})")
-                renderer
-            } else null
+        currentRenderer = selectRenderer(renderers, uniqueIdentifier, retryToFirstOnFailure, minecraftVersion)
+        val selected = currentRenderer
+        if (selected == null) {
+            Logger.warning(TAG, "No compatible renderer available for $uniqueIdentifier")
+        } else if (selected.getUniqueIdentifier() != uniqueIdentifier) {
+            Logger.warning(TAG, "Unavailable renderer $uniqueIdentifier replaced with ${selected.getUniqueIdentifier()}")
         }
     }
 

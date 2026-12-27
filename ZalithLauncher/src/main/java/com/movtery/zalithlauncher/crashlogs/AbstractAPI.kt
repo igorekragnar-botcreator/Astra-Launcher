@@ -42,7 +42,7 @@ abstract class AbstractAPI(
                 setBody(
                     body = FormDataContent(
                         formData = Parameters.build {
-                            append("content", content)
+                            append("content", LogSanitizer.sanitize(content))
                         }
                     )
                 )
