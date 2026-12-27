@@ -5,6 +5,18 @@ the git lineage of the fork point.
 
 ## Astra 1.6
 
+- Log uploads now reject missing, empty, unreadable and oversized files, enforce
+  the 2 MiB limit during reading, and show read/upload errors safely.
+- Changing or resetting an offline skin keeps the player's UUID (and saved-world
+  identity); classic/slim is sent independently as skin metadata.
+- Explicit per-version Java choices are checked again before native startup;
+  missing, damaged or incompatible runtimes report a reinstall/change-runtime error.
+- Android modpack import accepts ZIP/Modrinth MIME types and extension-qualified
+  file links instead of all application documents. Generic shared attachments
+  with opaque content URIs must be opened through Astra's file picker.
+- JVM tests use portable temporary fixtures and the production version tables;
+  corrected snapshot-order assertions without changing the version comparator.
+
 - Automatic local world backups before launch, retaining the three latest
   archives per world, with recovery from the world manager.
 - Completed the Russian translation of the main interface strings.
