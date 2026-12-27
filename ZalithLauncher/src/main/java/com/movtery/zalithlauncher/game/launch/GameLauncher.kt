@@ -37,6 +37,7 @@ import com.movtery.zalithlauncher.game.account.offline.OfflineYggdrasilServer
 import com.movtery.zalithlauncher.game.addons.modloader.ModLoader
 import com.movtery.zalithlauncher.game.download.game.parseLibraryComponents
 import com.movtery.zalithlauncher.game.multirt.Runtime
+import com.movtery.zalithlauncher.game.multirt.requireValidSelectedRuntime
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.Plugin
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
@@ -354,7 +355,16 @@ class GameLauncher(
      */
     private fun getRuntime(): String {
         val versionRuntime = version.getJavaRuntime().takeIf { it.isNotEmpty() } ?: ""
-        if (versionRuntime.isNotEmpty()) return versionRuntime
+        if (versionRuntime.isNotEmpty()) {
+            // Bypass the metadata cache: a selected runtime may have been removed.
+            val selected = RuntimesManager.loadRuntime(versionRuntime, forceLoad = true)
+            return requireValidSelectedRuntime(
+                versionRuntime,
+                File(PathManager.DIR_MULTIRT, versionRuntime),
+                selected,
+                selected.isCompatible()
+            )
+        }
 
         val runtime = AllSettings.javaRuntime.getValue()
         val pickedRuntime = RuntimesManager.loadRuntime(runtime)

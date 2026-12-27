@@ -25,7 +25,7 @@ import androidx.room.PrimaryKey
 import com.movtery.zalithlauncher.game.account.wardrobe.CapeFileDownloader
 import com.movtery.zalithlauncher.game.account.wardrobe.SkinFileDownloader
 import com.movtery.zalithlauncher.game.account.wardrobe.SkinModelType
-import com.movtery.zalithlauncher.game.account.wardrobe.getLocalUUIDWithSkinModel
+import com.movtery.zalithlauncher.game.account.wardrobe.getLocalUUID
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.utils.logging.Logger
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +52,7 @@ data class Account(
     var expiresAt: Long = 0L,
     var clientToken: String = "0",
     var username: String = "Steve",
-    var profileId: String = getLocalUUIDWithSkinModel(username, SkinModelType.NONE),
+    var profileId: String = getLocalUUID(username),
     var refreshToken: String = "0",
     var xUid: String? = null,
     var otherBaseUrl: String? = null,

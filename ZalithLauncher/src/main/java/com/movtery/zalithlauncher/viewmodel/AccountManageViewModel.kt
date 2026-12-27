@@ -43,7 +43,7 @@ import com.movtery.zalithlauncher.game.account.refreshMicrosoft
 import com.movtery.zalithlauncher.game.account.wardrobe.EmptyCape
 import com.movtery.zalithlauncher.game.account.wardrobe.SkinModelType
 import com.movtery.zalithlauncher.game.account.wardrobe.capeLocalRes
-import com.movtery.zalithlauncher.game.account.wardrobe.getLocalUUIDWithSkinModel
+import com.movtery.zalithlauncher.game.account.wardrobe.updateLocalSkinModel
 import com.movtery.zalithlauncher.game.account.wardrobe.isSlimModel
 import com.movtery.zalithlauncher.game.account.wardrobe.validateSkinFile
 import com.movtery.zalithlauncher.game.account.yggdrasil.PlayerProfile
@@ -780,9 +780,8 @@ class AccountManageViewModel @AssistedInject constructor(
 
         TaskSystem.submitTask(Task.runTask(dispatcher = Dispatchers.IO, task = {
             if (validateSkinFile(file)) {
-                account.skinModelType = model
-                account.profileId = getLocalUUIDWithSkinModel(account.username, model)
                 file.copyTo(skinFile, true)
+                account.updateLocalSkinModel(model)
                 FileUtils.deleteQuietly(file)
                 AccountsManager.suspendSaveAccount(account)
                 AccountsManager.refreshWardrobe()
@@ -819,8 +818,7 @@ class AccountManageViewModel @AssistedInject constructor(
         TaskSystem.submitTask(Task.runTask(dispatcher = Dispatchers.IO, task = {
             account.apply {
                 FileUtils.deleteQuietly(getSkinFile())
-                skinModelType = SkinModelType.NONE
-                profileId = getLocalUUIDWithSkinModel(username, skinModelType)
+                updateLocalSkinModel(SkinModelType.NONE)
                 AccountsManager.suspendSaveAccount(this)
                 AccountsManager.refreshWardrobe()
             }
