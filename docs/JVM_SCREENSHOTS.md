@@ -34,6 +34,9 @@ The PNGs are written to
 | --- | --- |
 | `home.png` | Horizon: three representative installed versions, no account |
 | `home-empty.png` | Horizon: no accounts or installed versions |
+| `home-en.png` | Same installed fixture, English UI; user version names stay unchanged |
+| `home-empty-en.png` | Same empty fixture, English UI |
+| `home-cards-en.png` | English installed fixture before testing Cards → Horizon return |
 | `download.png` | Versions tab, deterministic five-release fixture |
 | `version-settings.png` | Version settings / Overview for fixture 1.21.4 |
 | `settings.png` | Settings / Renderer, built-in renderer and driver registries |
@@ -43,7 +46,8 @@ JUnit XML and HTML reports are under `ZalithLauncher/build/test-results/` and
 
 ## What is real, and what is a fixture
 
-- Russian locale, dark app theme, landscape **960 × 432 dp**, xxhdpi:
+- Russian locale by default; the English home methods override it with `en-rUS`.
+  Dark app theme, landscape **960 × 432 dp**, xxhdpi:
   PNGs are **2880 × 1296 px**. Robolectric Android API 35 is pinned independently
   of the app's compile SDK. Animations advance by 3000 virtual milliseconds.
 - The actual app theme, layouts, text resources, icons, nested navigation and
@@ -82,3 +86,20 @@ the entire `MainScreen` activity/navigation graph. Installed versions use
 temporary fixture directories and test-only repository state injection.
 The production shell calls the same components with real navigation/event
 callbacks. Both images are visual checks, not device-flow validation.
+
+## Home localization regression checks
+
+The installed and empty home fixtures assert the account fallback, action row,
+all four navigation labels, Files, Tasks and Play in both Russian and English.
+They also assert that Play is disabled without installed versions and enabled
+with the fixture versions. The English cards test clicks the production
+Cards and servers control and returns through the translated Horizon control.
+It does not verify any external navigation destination or launch a game.
+
+To run just these checks and their real Compose captures, use the command above
+with `--tests '*CurrentScreenshotsTest.home*'`.
+
+Horizon copy is currently translated into Russian with English as the default
+fallback for all other locales. Only the new Horizon keys intentionally suppress
+MissingTranslation, following the existing crash-help resource policy; no
+project-wide lint check is disabled.

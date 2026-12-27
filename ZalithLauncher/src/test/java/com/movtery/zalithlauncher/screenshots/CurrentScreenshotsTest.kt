@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithText
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.context.refreshContext
@@ -113,7 +116,7 @@ class CurrentScreenshotsTest {
         }
     }
 
-    private fun homeFixture(installed: Boolean) {
+    private fun homeFixture(installed: Boolean, suffix: String = "") {
         val versions = if(installed) listOf("Лесная застава", "Тихая гавань", "Небесный архипелаг").map { name ->
             val home = File(GlobalContext.filesDir, "horizon-game").apply { mkdirs() }
             val folder = File(home, "versions/$name").apply { mkdirs() }
@@ -131,7 +134,7 @@ class CurrentScreenshotsTest {
         current.value=versions.firstOrNull()
         val navigation = ScreenBackStackViewModel()
         navigation.mainScreen.currentKey = NormalNavKey.LauncherMain
-        capture(if(installed) "home" else "home-empty") {
+        capture((if(installed) "home" else "home-empty") + suffix) {
             Column {
                 Box(androidx.compose.ui.Modifier.weight(1f)) {
                     LauncherScreen(navigation, {}, {}, { _, _ -> }, {}, {})
@@ -139,10 +142,45 @@ class CurrentScreenshotsTest {
                 HorizonBottomBar(0,{},{},{},{},{},{},{})
             }
         }
-        compose.onNodeWithText(if(installed) "Лесная застава" else "Скачать версию").assertExists()
+        val english = RuntimeEnvironment.getQualifiers().startsWith("en")
+        val labels = if (english) listOf(
+            "▣  Add account", "All versions", "Cards and servers",
+            "⌂  Home", "▤  Catalog", "⌗  Network", "⚙  Settings", "Files", "Tasks", "✦  Play"
+        ) else listOf(
+            "▣  Добавить аккаунт", "Все версии", "Карточки и серверы",
+            "⌂  Главная", "▤  Каталог", "⌗  Сеть", "⚙  Настройки", "Файлы", "Задачи", "✦  Играть"
+        )
+        labels.forEach { compose.onNodeWithText(it).assertExists() }
+        val play = compose.onNodeWithText(if (english) "✦  Play" else "✦  Играть")
+        if (installed) {
+            compose.onNodeWithText("Лесная застава").assertExists()
+            val actions = if (english) listOf("⚙  Configure", "▣  Worlds", "▤  Mods", "+\nAll versions")
+                else listOf("⚙  Настроить", "▣  Миры", "▤  Моды", "+\nВсе версии")
+            actions.forEach { compose.onNodeWithText(it).assertExists() }
+            play.assertIsEnabled()
+        } else {
+            val empty = if (english) listOf("No versions yet", "Choose a world for a new journey", "Download version")
+                else listOf("Версий пока нет", "Выберите мир для нового путешествия", "Скачать версию")
+            empty.forEach { compose.onNodeWithText(it).assertExists() }
+            play.assertIsNotEnabled()
+        }
     }
     @Test fun home() = homeFixture(true)
     @Test fun homeEmpty() = homeFixture(false)
+
+    @Test @Config(qualifiers = "en-rUS-w960dp-h432dp-land-xxhdpi")
+    fun homeEnglish() = homeFixture(true, "-en")
+
+    @Test @Config(qualifiers = "en-rUS-w960dp-h432dp-land-xxhdpi")
+    fun homeEmptyEnglish() = homeFixture(false, "-en")
+
+    @Test @Config(qualifiers = "en-rUS-w960dp-h432dp-land-xxhdpi")
+    fun homeCardsReturnEnglish() {
+        homeFixture(true, "-cards-en")
+        compose.onNodeWithText("Cards and servers").performClick()
+        compose.onNodeWithText("← Horizon").performClick()
+        compose.onNodeWithText("Cards and servers").assertExists()
+    }
 
     @Test fun download() {
         // Seed the real repository before composition: no live network, stable list.

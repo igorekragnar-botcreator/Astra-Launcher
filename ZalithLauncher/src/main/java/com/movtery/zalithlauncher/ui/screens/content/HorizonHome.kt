@@ -18,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.version.installed.Version
 import com.movtery.zalithlauncher.game.version.installed.VersionsManager
@@ -72,7 +74,7 @@ fun LauncherScreen(
     var cards by remember { mutableStateOf(false) }
     if (cards) {
         Column {
-            TextButton(onClick={cards=false}) { Text("← Горизонт") }
+            TextButton(onClick={cards=false}) { Text(stringResource(R.string.horizon_back)) }
             Box(Modifier.weight(1f)) {
                 LegacyLauncherScreen(backStackViewModel,navigateToVersions,onLaunchGame,
                     onQuickPlayServer,onOpenLink,startGuideOnce)
@@ -98,14 +100,14 @@ fun LauncherScreen(
                     Surface(Modifier.padding(start=inset,top=12.dp), shape=StepShape(),
                         color=MaterialTheme.colorScheme.surface.copy(alpha=.9f)) {
                         TextButton(onClick={backStackViewModel.mainScreen.navigateTo(NormalNavKey.AccountManager())}) {
-                            Text("▣  "+(account?.username ?: "Добавить аккаунт"))
+                            Text("▣  "+(account?.username ?: stringResource(R.string.horizon_add_account)))
                         }
                     }
                     Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface.copy(alpha=.8f)).padding(horizontal=inset,vertical=10.dp)) {
-                        Text(version?.getVersionName() ?: "Версий пока нет",
+                        Text(version?.getVersionName() ?: stringResource(R.string.horizon_no_versions),
                             style=MaterialTheme.typography.displayLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
-                        Text(version?.getVersionInfo()?.getInfoString() ?: "Выберите мир для нового путешествия",
+                        Text(version?.getVersionInfo()?.getInfoString() ?: stringResource(R.string.horizon_empty_description),
                             style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -122,29 +124,29 @@ fun LauncherScreen(
                         }
                     }
                     TextButton(onClick={allVersions()},modifier=Modifier.width(96.dp).fillMaxHeight()) {
-                        Text("+\nВсе версии",style=MaterialTheme.typography.titleMedium)
+                        Text("+\n" + stringResource(R.string.horizon_all_versions),style=MaterialTheme.typography.titleMedium)
                     }
                 }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=inset,vertical=4.dp),
                 horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 if(version==null) {
-                    Button(onClick={backStackViewModel.navigateToDownload()},shape=StepShape()) { Text("Скачать версию") }
+                    Button(onClick={backStackViewModel.navigateToDownload()},shape=StepShape()) { Text(stringResource(R.string.horizon_download_version)) }
                 } else {
-                    TextButton(onClick={navigateToVersions(version)}) { Text("⚙  Настроить") }
+                    TextButton(onClick={navigateToVersions(version)}) { Text(stringResource(R.string.horizon_configure)) }
                     TextButton(onClick={
                         val key=NestedNavKey.VersionSettings(version)
                         key.clearWith(NormalNavKey.Versions.SavesManager)
                         backStackViewModel.mainScreen.navigateTo(key)
-                    }) { Text("▣  Миры") }
+                    }) { Text(stringResource(R.string.horizon_worlds)) }
                     TextButton(onClick={
                         val key=NestedNavKey.VersionSettings(version)
                         key.clearWith(NormalNavKey.Versions.ModsManager)
                         backStackViewModel.mainScreen.navigateTo(key)
-                    }) { Text("▤  Моды") }
+                    }) { Text(stringResource(R.string.horizon_mods)) }
                 }
-                TextButton(onClick={allVersions()}) { Text("Все версии") }
-                TextButton(onClick={cards=true}) { Text("Карточки и серверы") }
+                TextButton(onClick={allVersions()}) { Text(stringResource(R.string.horizon_all_versions)) }
+                TextButton(onClick={cards=true}) { Text(stringResource(R.string.horizon_cards_servers)) }
             }
         }
     }
@@ -164,20 +166,23 @@ fun HorizonBottomBar(
     Row(modifier.fillMaxWidth().background(palette.surface).navigationBarsPadding()
         .heightIn(min=64.dp).padding(horizontal=36.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-        listOf("⌂  Главная","▤  Каталог","⌗  Сеть","⚙  Настройки").forEachIndexed { i,label ->
+        listOf(
+            R.string.horizon_nav_home, R.string.horizon_nav_catalog,
+            R.string.horizon_nav_network, R.string.horizon_nav_settings
+        ).forEachIndexed { i,label ->
             Column(Modifier.weight(1f)) {
                 TextButton(onClick=listOf(onHome,onCatalog,onNetwork,onSettings)[i]) {
-                    Text(label,maxLines=1,overflow=TextOverflow.Ellipsis,
+                    Text(stringResource(label),maxLines=1,overflow=TextOverflow.Ellipsis,
                         color=if(selected==i) palette.onSurface else palette.onSurfaceVariant)
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).background(if(selected==i) palette.primary else Color.Transparent))
             }
         }
-        TextButton(onClick=onFiles) { Text("Файлы") }
-        TextButton(onClick=onTasks) { Text("Задачи") }
+        TextButton(onClick=onFiles) { Text(stringResource(R.string.horizon_files)) }
+        TextButton(onClick=onTasks) { Text(stringResource(R.string.horizon_tasks)) }
         Button(onClick=onPlay,enabled=installed.isNotEmpty(),shape=StepShape(),modifier=Modifier.widthIn(min=144.dp).height(60.dp),
             colors=ButtonDefaults.buttonColors(containerColor=palette.primaryContainer,contentColor=palette.onPrimaryContainer)) {
-            Text("✦  Играть",style=MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.horizon_play),style=MaterialTheme.typography.titleLarge)
         }
     }
 }
