@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +29,7 @@ import com.movtery.zalithlauncher.ui.guide.GuideKeys
 import com.movtery.zalithlauncher.ui.screens.*
 import com.movtery.zalithlauncher.ui.theme.StepShape
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
+import com.movtery.zalithlauncher.viewmodel.LocalBackgroundViewModel
 import kotlin.math.sin
 
 /** Static original pixel landscape for the first Horizon slice; no remote art. */
@@ -90,7 +92,9 @@ fun LauncherScreen(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    HorizonScene(Modifier.fillMaxSize())
+                    if (LocalBackgroundViewModel.current?.isValid != true) {
+                        HorizonScene(Modifier.fillMaxSize())
+                    }
                     Surface(Modifier.padding(start=inset,top=12.dp), shape=StepShape(),
                         color=MaterialTheme.colorScheme.surface.copy(alpha=.9f)) {
                         TextButton(onClick={backStackViewModel.mainScreen.navigateTo(NormalNavKey.AccountManager())}) {
@@ -112,8 +116,8 @@ fun LauncherScreen(
                             VersionsManager.saveVersion(other)
                         },color=MaterialTheme.colorScheme.surfaceContainerHigh) {
                             Box(contentAlignment=Alignment.BottomCenter) {
-                                Text(other.getVersionName(),Modifier.padding(8.dp),
-                                    style=MaterialTheme.typography.titleMedium,maxLines=6,overflow=TextOverflow.Ellipsis)
+                                Text(other.getVersionName(),Modifier.requiredWidth(220.dp).rotate(-90f),
+                                    style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -156,6 +160,7 @@ fun HorizonBottomBar(
     modifier: Modifier=Modifier,
 ) {
     val palette=MaterialTheme.colorScheme
+    val installed by VersionsManager.versions.collectAsStateWithLifecycle()
     Row(modifier.fillMaxWidth().background(palette.surface).navigationBarsPadding()
         .heightIn(min=64.dp).padding(horizontal=36.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -170,7 +175,7 @@ fun HorizonBottomBar(
         }
         TextButton(onClick=onFiles) { Text("Файлы") }
         TextButton(onClick=onTasks) { Text("Задачи") }
-        Button(onClick=onPlay,shape=StepShape(),modifier=Modifier.widthIn(min=144.dp).height(60.dp),
+        Button(onClick=onPlay,enabled=installed.isNotEmpty(),shape=StepShape(),modifier=Modifier.widthIn(min=144.dp).height(60.dp),
             colors=ButtonDefaults.buttonColors(containerColor=palette.primaryContainer,contentColor=palette.onPrimaryContainer)) {
             Text("✦  Играть",style=MaterialTheme.typography.titleLarge)
         }
