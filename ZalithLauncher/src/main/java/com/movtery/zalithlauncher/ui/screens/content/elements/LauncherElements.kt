@@ -72,6 +72,7 @@ import com.movtery.zalithlauncher.game.account.accountErrorText
 import com.movtery.zalithlauncher.game.account.auth_server.AuthServerHelper
 import com.movtery.zalithlauncher.game.account.isMicrosoftAccount
 import com.movtery.zalithlauncher.game.account.microsoftLogin
+import com.movtery.zalithlauncher.game.launch.LaunchConfig
 import com.movtery.zalithlauncher.game.plugin.ApkPlugin
 import com.movtery.zalithlauncher.game.plugin.natives.NativePluginManager
 import com.movtery.zalithlauncher.game.plugin.renderer.RendererPluginManager
@@ -106,11 +107,11 @@ import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
 import com.movtery.zalithlauncher.viewmodel.LaunchGameViewModel
 import com.movtery.zalithlauncher.viewmodel.sendToast
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
-import java.io.File
 
 @Parcelize
 sealed interface QuickPlay : Parcelable {
@@ -136,27 +137,31 @@ sealed interface LaunchGameOperation {
     data class RendererNoStoragePermission(
         val renderer: RendererInterface,
         val version: Version,
-        val quickPlay: QuickPlay?
+        val quickPlay: QuickPlay?,
+        val recoveryConfig: LaunchConfig? = null
     ) : LaunchGameOperation
 
     /** 当前渲染器不支持选中版本 */
     data class UnsupportedRenderer(
         val renderer: RendererInterface,
         val version: Version,
-        val quickPlay: QuickPlay?
+        val quickPlay: QuickPlay?,
+        val recoveryConfig: LaunchConfig? = null
     ): LaunchGameOperation
 
     /** 当前已加载的插件不支持选中的版本 */
     data class UnsupportedPlugins(
         val plugins: List<ApkPlugin>,
         val version: Version,
-        val quickPlay: QuickPlay?
+        val quickPlay: QuickPlay?,
+        val recoveryConfig: LaunchConfig? = null
     ): LaunchGameOperation
 
     /** 尝试启动：启动前检查一些东西 */
     data class TryLaunch(
         val version: Version?,
-        val quickPlay: QuickPlay? = null
+        val quickPlay: QuickPlay? = null,
+        val recoveryConfig: LaunchConfig? = null
     ) : LaunchGameOperation
 
     /** 账号凭据已被服务端拒绝，需要重新登录 */
@@ -165,7 +170,8 @@ sealed interface LaunchGameOperation {
         val version: Version,
         val quickPlay: QuickPlay?,
         val logging: Boolean = false,
-        val error: Throwable? = null
+        val error: Throwable? = null,
+        val recoveryConfig: LaunchConfig? = null
     ) : LaunchGameOperation
 
     /** 账号刷新失败，可选择跳过刷新继续启动 */
@@ -173,14 +179,16 @@ sealed interface LaunchGameOperation {
         val account: Account,
         val error: Throwable,
         val version: Version,
-        val quickPlay: QuickPlay?
+        val quickPlay: QuickPlay?,
+        val recoveryConfig: LaunchConfig? = null
     ) : LaunchGameOperation
 
     /** 正式启动 */
     data class RealLaunch(
         val version: Version,
         val quickPlay: QuickPlay?,
-        val skipAccountRefresh: Boolean = false
+        val skipAccountRefresh: Boolean = false,
+        val recoveryConfig: LaunchConfig? = null
     ) : LaunchGameOperation
 }
 
@@ -239,7 +247,7 @@ fun LaunchGameOperation(
                         messageSdk30 = activity.getString(R.string.renderer_version_storage_permissions_sdk30, renderer.getRendererName()),
                         onDialogCancel = {
                             //用户拒绝授权，但仍然允许启动（不过这会导致配置无法读取）
-                            launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                            launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay, recoveryConfig = operation.recoveryConfig))
                         }
                     )
                 }
@@ -255,7 +263,7 @@ fun LaunchGameOperation(
                 text = stringResource(R.string.renderer_version_unsupported_warning, renderer.getRendererName()),
                 confirmText = stringResource(R.string.generic_anyway),
                 onConfirm = {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay, recoveryConfig = operation.recoveryConfig))
                 },
                 onDismiss = {
                     launchGameViewModel.updateOperation(LaunchGameOperation.None)
@@ -271,7 +279,7 @@ fun LaunchGameOperation(
                 text = stringResource(R.string.plugin_unsupported_warning, plugins.joinToString(", ") { it.appName }),
                 confirmText = stringResource(R.string.generic_anyway),
                 onConfirm = {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay, recoveryConfig = operation.recoveryConfig))
                 },
                 onDismiss = {
                     launchGameViewModel.updateOperation(LaunchGameOperation.None)
@@ -294,7 +302,7 @@ fun LaunchGameOperation(
 
                 val quickPlay = operation.quickPlay
 
-                AccountsManager.currentAccountFlow.value ?: run {
+                (operation.recoveryConfig?.account ?: AccountsManager.currentAccountFlow.value) ?: run {
                     launchGameViewModel.updateOperation(LaunchGameOperation.NoAccount)
                     return@LaunchedEffect
                 }
@@ -311,7 +319,7 @@ fun LaunchGameOperation(
                                 (currentRenderer.getMaxMCVersion()?.let { mcVer.isBiggerVer(it) } ?: false)
 
                     if (isRendererUnsupported) {
-                        launchGameViewModel.updateOperation(LaunchGameOperation.UnsupportedRenderer(currentRenderer, version, quickPlay))
+                        launchGameViewModel.updateOperation(LaunchGameOperation.UnsupportedRenderer(currentRenderer, version, quickPlay, operation.recoveryConfig))
                         return@LaunchedEffect
                     }
                 }
@@ -321,7 +329,7 @@ fun LaunchGameOperation(
                             (plugin.maxMCVer?.let { mcVer.isBiggerVer(it) } ?: false)
                 }
                 if (unsupportedPlugins.isNotEmpty()) {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.UnsupportedPlugins(unsupportedPlugins, version, quickPlay))
+                    launchGameViewModel.updateOperation(LaunchGameOperation.UnsupportedPlugins(unsupportedPlugins, version, quickPlay, operation.recoveryConfig))
                     return@LaunchedEffect
                 }
 
@@ -331,12 +339,12 @@ fun LaunchGameOperation(
                     canHandlePermission &&  !hasStoragePermission &&
                     RendererPluginManager.isConfigurablePlugin(version.getRenderer())
                 ) {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.RendererNoStoragePermission(currentRenderer, version, quickPlay))
+                    launchGameViewModel.updateOperation(LaunchGameOperation.RendererNoStoragePermission(currentRenderer, version, quickPlay, operation.recoveryConfig))
                     return@LaunchedEffect
                 }
 
                 //正式启动游戏
-                launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay))
+                launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(version, quickPlay, recoveryConfig = operation.recoveryConfig))
             }
         }
         is LaunchGameOperation.AccountRelogin -> {
@@ -360,7 +368,12 @@ fun LaunchGameOperation(
                                 launchGameViewModel.updateOperation(
                                     LaunchGameOperation.RealLaunch(
                                         operation.version,
-                                        operation.quickPlay
+                                        operation.quickPlay,
+                                        recoveryConfig = operation.recoveryConfig?.copy(
+                                            account = AccountsManager.accountsFlow.value.find {
+                                                it.uniqueUUID == operation.account.uniqueUUID
+                                            } ?: operation.account
+                                        )
                                     )
                                 )
                             }
@@ -389,7 +402,8 @@ fun LaunchGameOperation(
                                     launchGameViewModel.updateOperation(
                                         LaunchGameOperation.RealLaunch(
                                             operation.version,
-                                            operation.quickPlay)
+                                            operation.quickPlay,
+                                            recoveryConfig = operation.recoveryConfig?.copy(account = acc))
                                     )
                                 }
                             },
@@ -418,12 +432,13 @@ fun LaunchGameOperation(
                         LaunchGameOperation.RealLaunch(
                             state.version,
                             state.quickPlay,
-                            skipAccountRefresh = true
+                            skipAccountRefresh = true,
+                            recoveryConfig = state.recoveryConfig
                         )
                     )
                 },
                 onRetry = {
-                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(state.version, state.quickPlay))
+                    launchGameViewModel.updateOperation(LaunchGameOperation.RealLaunch(state.version, state.quickPlay, recoveryConfig = state.recoveryConfig))
                 },
                 onCancel = {
                     launchGameViewModel.updateOperation(LaunchGameOperation.None)
@@ -444,7 +459,8 @@ fun LaunchGameOperation(
                     exitActivity = exitActivity,
                     submitError = submitError,
                     quickPlay = quickPlay,
-                    skipAccountRefresh = operation.skipAccountRefresh
+                    skipAccountRefresh = operation.skipAccountRefresh,
+                    recoveryConfig = operation.recoveryConfig
                 )
                 launchGameViewModel.updateOperation(LaunchGameOperation.None)
             }

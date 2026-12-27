@@ -117,6 +117,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
         onRefreshFailed: (Account, Throwable) -> Unit = { _, _ -> },
         isRunning: () -> Unit = {},
         onComplete: () -> Unit,
+        recoveryConfig: LaunchConfig? = null,
     ) {
         if (taskExecutor.isRunning()) {
             //正在启动中，阻止这次启动请求
@@ -124,7 +125,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
             return
         }
 
-        val account = AccountsManager.currentAccountFlow.value ?: return
+        val account = recoveryConfig?.account ?: AccountsManager.currentAccountFlow.value ?: return
 
         taskExecutor.executePhasesAsync(
             onStart = {
@@ -136,7 +137,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
                             account = account,
                             skipAccountRefresh = skipAccountRefresh,
                             exitActivity = exitActivity,
-                            submitError = submitError
+                            submitError = submitError,
+                            recoveryConfig = recoveryConfig
                         )
                     )
                 )
@@ -167,7 +169,8 @@ class GameLaunchFlow(scope: CoroutineScope) {
         account: Account,
         skipAccountRefresh: Boolean,
         exitActivity: () -> Unit,
-        submitError: (ErrorViewModel.ThrowableMessage) -> Unit
+        submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
+        recoveryConfig: LaunchConfig?
     ): TaskFlowExecutor.TaskPhase {
         //检查是否联网，根据这个条件决定是否校验账号
         //以及，没有联网时，让微软账号、外置账号作为离线账号登录
@@ -273,7 +276,7 @@ class GameLaunchFlow(scope: CoroutineScope) {
                 icon = R.drawable.ic_rocket_launch_filled,
                 title = androidText(R.string.main_launch_game)
             ) { _ ->
-                runGame(context, version, account)
+                runGame(context, version, account, recoveryConfig)
                 exitActivity()
             }
         }
