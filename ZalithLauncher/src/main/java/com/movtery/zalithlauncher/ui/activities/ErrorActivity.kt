@@ -249,7 +249,7 @@ class ErrorActivity : BaseAppCompatActivity() {
                                         try {
                                             ProcessPhoenix.triggerRebirth(
                                                 this@ErrorActivity,
-                                                gameLaunchIntent(this@ErrorActivity, LaunchConfig(
+                                                recoveryLaunchIntent(this@ErrorActivity, LaunchConfig(
                                                     config.version, config.account,
                                                     recoveryHeapMb = target,
                                                     recoveryAttempted = true

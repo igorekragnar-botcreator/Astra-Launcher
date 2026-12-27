@@ -46,7 +46,9 @@ import com.movtery.zalithlauncher.coroutine.TaskSystem
 import com.movtery.zalithlauncher.filemanager.FileManagerLauncher
 import com.movtery.zalithlauncher.filemanager.events.FileManagerEvent
 import com.movtery.zalithlauncher.filemanager.events.FileManagerEventRegistrar
+import com.movtery.zalithlauncher.game.account.AccountsManager
 import com.movtery.zalithlauncher.game.control.ControlManager
+import com.movtery.zalithlauncher.game.launch.LaunchConfig
 import com.movtery.zalithlauncher.game.path.getVersionsHome
 import com.movtery.zalithlauncher.game.plugin.PluginLoader
 import com.movtery.zalithlauncher.game.renderer.Renderers
@@ -87,6 +89,7 @@ import com.movtery.zalithlauncher.utils.compareLangTag
 import com.movtery.zalithlauncher.utils.copyText
 import com.movtery.zalithlauncher.utils.festival.getTodayFestivals
 import com.movtery.zalithlauncher.utils.file.shareFile
+import com.movtery.zalithlauncher.utils.getParcelableSafely
 import com.movtery.zalithlauncher.utils.isChinese
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.openLink
@@ -109,11 +112,12 @@ import com.movtery.zalithlauncher.viewmodel.ModpackVersionNameOperation
 import com.movtery.zalithlauncher.viewmodel.ScreenBackStackViewModel
 import com.movtery.zalithlauncher.viewmodel.VulkanCheckerViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val TAG = "MainActivity"
 
@@ -520,11 +524,43 @@ class MainActivity : BaseAppCompatActivity() {
                 )
             }
         }
+        if (savedInstanceState == null) handleRecoveryLaunch(intent)
+        else intent.removeExtra(EXTRA_CRASH_RECOVERY)
+    }
+
+    /**
+     * A recovery enters the same TryLaunch/preflight/GameLaunchFlow path as Play.
+     * The internal MainActivity is not exported. Consume the extra before async work:
+     * configuration changes and process recreation must not replay the request.
+     */
+    private fun handleRecoveryLaunch(source: Intent) {
+        val config = source.extras?.getParcelableSafely(EXTRA_CRASH_RECOVERY, LaunchConfig::class.java)
+            ?: return
+        source.removeExtra(EXTRA_CRASH_RECOVERY)
+        if (!config.isRecoveryRequest) return
+        lifecycleScope.launch {
+            val account = try {
+                AccountsManager.findSavedAccount(config.account.uniqueUUID)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (account == null || !config.version.isValid() || config.version.getVersionInfo() == null) {
+                Toast.makeText(this@MainActivity, R.string.crash_help_recovery_unavailable, Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            launchGameViewModel.tryLaunch(
+                config.version,
+                recoveryConfig = config.copy(account = account)
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleImportIfNeeded(intent)
+        handleRecoveryLaunch(intent)
         // 重载渲染器
         Renderers.init(true)
         // 重载插件

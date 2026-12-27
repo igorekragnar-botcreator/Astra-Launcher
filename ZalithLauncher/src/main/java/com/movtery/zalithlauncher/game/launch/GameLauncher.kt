@@ -69,13 +69,25 @@ private const val TAG = "GameLauncher"
 
 @Keep
 @Parcelize
-class LaunchConfig(
+data class LaunchConfig(
     val version: Version,
     val account: Account,
     // A recovery changes only this launch, never the saved instance/global settings.
     val recoveryHeapMb: Int? = null,
     val recoveryAttempted: Boolean = false,
-): Parcelable
+): Parcelable {
+    /** Internal request validation; the actual heap budget is checked again at JVM startup. */
+    val isRecoveryRequest: Boolean
+        get() = recoveryAttempted && (recoveryHeapMb ?: 0) >= 256
+
+    companion object {
+        /** Always use the version/account that passed the ordinary launch pipeline. */
+        fun forLaunch(version: Version, account: Account, recovery: LaunchConfig?): LaunchConfig =
+            if (recovery?.isRecoveryRequest == true) {
+                recovery.copy(version = version, account = account)
+            } else LaunchConfig(version, account)
+    }
+}
 
 class GameLauncher(
     private val activity: Activity,

@@ -29,15 +29,16 @@ import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.androidText
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.isNetworkAvailable
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
 
 private const val TAG = "AccountManager"
 
@@ -91,6 +92,11 @@ object AccountsManager {
      */
     fun refreshWardrobe() {
         _refreshWardrobe.update { !it }
+    }
+
+    /** Read a recovery account without changing the user's selected account. */
+    suspend fun findSavedAccount(uniqueUUID: String): Account? = withContext(Dispatchers.IO) {
+        accountDao.getAllAccounts().find { it.uniqueUUID == uniqueUUID }
     }
 
     private suspend fun suspendReloadAccounts() {

@@ -928,13 +928,14 @@ fun runGame(
     context: Context,
     version: Version,
     account: Account,
+    recoveryConfig: LaunchConfig? = null,
 ) {
     startGameService(context)
-    context.startActivity(gameLaunchIntent(context, LaunchConfig(version, account)))
+    context.startActivity(gameLaunchIntent(context, LaunchConfig.forLaunch(version, account, recoveryConfig)))
 }
 
-/** Also used by crash recovery, always through ProcessPhoenix (a JVM cannot restart in place). */
-internal fun gameLaunchIntent(context: Context, config: LaunchConfig): Intent =
+/** Final pipeline step only; crash recovery must enter MainActivity, not this intent. */
+private fun gameLaunchIntent(context: Context, config: LaunchConfig): Intent =
     Intent(context, VMActivity::class.java).apply {
         putExtra(INTENT_RUN_GAME, true)
         putExtra(INTENT_GAME_CONFIG, config)
