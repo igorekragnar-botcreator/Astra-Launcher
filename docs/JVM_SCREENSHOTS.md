@@ -27,12 +27,13 @@ bash gradlew --no-daemon --max-workers=1 \
 ```
 
 `--rerun` reruns this test task even if Gradle has cached its previous result.
-The four PNGs are written to
+The PNGs are written to
 `ZalithLauncher/build/screenshots/current/`:
 
 | File | State |
 | --- | --- |
-| `home.png` | Fresh installation: no accounts or installed versions |
+| `home.png` | Horizon: three representative installed versions, no account |
+| `home-empty.png` | Horizon: no accounts or installed versions |
 | `download.png` | Versions tab, deterministic five-release fixture |
 | `version-settings.png` | Version settings / Overview for fixture 1.21.4 |
 | `settings.png` | Settings / Renderer, built-in renderer and driver registries |
@@ -71,3 +72,13 @@ The baseline tree includes the three 1.6 feature PRs (`c4182a8`). The four
 requested captures do **not** show the per-world backup menu or crash-cause
 activity; those still need dedicated states/fixtures (and real-device flow
 checks). The redesign must retain those features and all original credits.
+
+
+## Horizon checkpoint
+
+The Horizon home captures include the actual new `LauncherScreen` and shared
+`HorizonBottomBar`, composed with inert callbacks (no launches). They do not start
+the entire `MainScreen` activity/navigation graph. Installed versions use
+temporary fixture directories and test-only repository state injection.
+The production shell calls the same components with real navigation/event
+callbacks. Both images are visual checks, not device-flow validation.

@@ -115,7 +115,7 @@ fun LauncherScreen(
                             selected=other
                             VersionsManager.saveVersion(other)
                         },color=MaterialTheme.colorScheme.surfaceContainerHigh) {
-                            Box(contentAlignment=Alignment.BottomCenter) {
+                            Box(contentAlignment=Alignment.Center) {
                                 Text(other.getVersionName(),Modifier.requiredWidth(220.dp).rotate(-90f),
                                     style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
                             }
