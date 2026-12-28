@@ -1,35 +1,35 @@
 {
-  "code": 10600,
-  "version": "1.6",
-  "created_at": "2026-12-28T03:15:49Z",
+  "code": 10700,
+  "version": "1.7",
+  "created_at": "2026-12-28T14:19:18Z",
   "default_cloud_drive": null,
   "cloud_drives": [],
   "files": [
     {
-      "file_name": "Astra-1.6-arm64-v8a.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.6/Astra-1.6-arm64-v8a.apk",
+      "file_name": "Astra-1.7-arm64-v8a.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-arm64-v8a.apk",
       "arch": "arm64",
-      "size": 186544013
+      "size": 187023224
     },
     {
-      "file_name": "Astra-1.6-x86_64.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.6/Astra-1.6-x86_64.apk",
+      "file_name": "Astra-1.7-x86_64.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-x86_64.apk",
       "arch": "x86_64",
-      "size": 192605892
+      "size": 193093292
     }
   ],
   "default_body": {
     "language": "en",
-    "markdown": "**Astra Launcher 1.6**\n\n- Automatic local world backups before launch (keeps 3 latest archives, restore from world manager).\n- Expanded Russian UI translation.\n- Clearer crash explanations and one guarded OOM memory-bump relaunch.\n- Reliability fixes: offline skin changes preserve player UUID, 2 MB log upload cap enforced, Java runtime pre-flight check, narrowed modpack intent filter.\n\n**Important: New Signing Key**\nSigned with a new key (`astra.jks`). Export your worlds and settings, uninstall 1.5.1, then install 1.6."
+    "markdown": "**Astra Launcher 1.7 (Horizon UI)**\n\n- Horizon UI across Home, Catalogue, Settings, Accounts, Worlds, and Crash screen.\n- Experimental opt-in Mojo LTW renderer alongside existing drivers.\n- Worlds CopyTimeline, backup retry dialog, FCL/ZL2 layout conversion, and sanitized log uploads.\n- Direct update from 1.6 (if upgrading from 1.5.1 or older, export worlds and uninstall first)."
   },
   "bodies": [
     {
       "language": "en",
-      "markdown": "**Astra Launcher 1.6**\n\n- Automatic local world backups before launch (keeps 3 latest archives, restore from world manager).\n- Expanded Russian UI translation.\n- Clearer crash explanations and one guarded OOM memory-bump relaunch.\n- Reliability fixes: offline skin changes preserve player UUID, 2 MB log upload cap enforced, Java runtime pre-flight check, narrowed modpack intent filter.\n\n**Important: New Signing Key**\nSigned with a new key (`astra.jks`). Export your worlds and settings, uninstall 1.5.1, then install 1.6."
+      "markdown": "**Astra Launcher 1.7 (Horizon UI)**\n\n- Horizon UI across Home, Catalogue, Settings, Accounts, Worlds, and Crash screen.\n- Experimental opt-in Mojo LTW renderer alongside existing drivers.\n- Worlds CopyTimeline, backup retry dialog, FCL/ZL2 layout conversion, and sanitized log uploads.\n- Direct update from 1.6 (if upgrading from 1.5.1 or older, export worlds and uninstall first)."
     },
     {
       "language": "ru",
-      "markdown": "**Astra Launcher 1.6**\n\n- Автоматические локальные бэкапы миров перед запуском (хранятся 3 последних архива, восстановление из менеджера миров).\n- Расширенный перевод интерфейса на русский.\n- Понятные объяснения вылетов и один безопасный перезапуск с увеличенной памятью при OOM.\n- Исправления надёжности: смена офлайн-скина сохраняет UUID игрока, работает лимит 2 МБ на отправку логов, проверка Java перед запуском, сужен фильтр модпаков.\n\n**Важно: новый ключ подписи**\nПодписано новым ключом (`astra.jks`). Экспортируйте миры и настройки, удалите 1.5.1 и установите 1.6."
+      "markdown": "**Astra Launcher 1.7 (Интерфейс «Горизонт»)**\n\n- Новый интерфейс «Горизонт» на главном экране, в каталоге, настройках, аккаунтах, мирах и на экране краша.\n- Экспериментальный рендерер Mojo LTW (включается отдельно, выбор по умолчанию не изменён).\n- Таймлайн бэкапов миров, диалог повтора при сбое бэкапа, конвертация раскладок FCL/ZL2 и очистка логов перед отправкой.\n- Прямое обновление с 1.6 (с 1.5.1 и ниже нужно сначала сохранить миры и удалить старую версию)."
     }
   ]
 }
