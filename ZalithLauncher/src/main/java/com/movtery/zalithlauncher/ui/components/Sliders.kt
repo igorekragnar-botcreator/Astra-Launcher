@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.ui.components
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.res.stringResource
+
 import androidx.annotation.IntRange
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -112,7 +115,7 @@ fun SimpleTextSlider(
                 modifier = Modifier.weight(1f)
             )
         } else {
-            Slider(
+            CellSlider(
                 value = value,
                 enabled = enabled,
                 onValueChange = { changeValue(it, false) },
@@ -132,7 +135,7 @@ fun SimpleTextSlider(
             contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
             Row(
-                modifier = Modifier.padding(PaddingValues(horizontal = 8.dp, vertical = 4.dp)),
+                modifier = Modifier.heightIn(min = 48.dp).padding(PaddingValues(horizontal = 8.dp, vertical = 4.dp)),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
@@ -155,7 +158,7 @@ fun SimpleTextSlider(
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         enabled = enabled,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             val newValue = value.subtractBigDecimal(fineTuningStep)
                             if (newValue <= valueRange.start) {
@@ -167,13 +170,13 @@ fun SimpleTextSlider(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_left_rounded),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.horizon_decrease)
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(
                         enabled = enabled,
-                        modifier = Modifier.size(26.dp),
+                        modifier = Modifier.size(48.dp),
                         onClick = {
                             val newValue = value.addBigDecimal(fineTuningStep)
                             if (newValue >= valueRange.endInclusive) {
@@ -185,7 +188,7 @@ fun SimpleTextSlider(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_right_rounded),
-                            contentDescription = null
+                            contentDescription = stringResource(R.string.horizon_increase)
                         )
                     }
                 }
@@ -208,43 +211,9 @@ fun IndicatorSlider(
     @IntRange(from = 0) steps: Int = 0,
     colors: SliderColors = SliderDefaults.colors()
 ) {
-    /** Slider顶部需要裁切的像素 */
-    val sliderTopCut = with(LocalDensity.current) { 8.dp.toPx().toInt() }
-    /** Slider底部需要裁切的像素 */
-    val sliderBottomCut = with(LocalDensity.current) { 6.dp.toPx().toInt() }
-    Layout(
-        modifier = modifier,
-        content = {
-            val state = rememberSliderState(
-                value = value,
-                steps = steps,
-                trackRange = valueRange,
-            )
-            Slider(
-                state = state,
-                onValueChange = { value ->
-                    onValueChange(value)
-                    state.value = value
-                },
-                enabled = enabled,
-                onValueChangeFinished = onValueChangeFinished,
-                interactionSource = interactionSource,
-                colors = colors,
-                thumb = {
-                    SliderDefaults.Thumb(
-                        interactionSource = interactionSource,
-                        colors = colors,
-                        enabled = enabled,
-                        thumbSize = DpSize(4.0.dp, 18.5.dp)
-                    )
-                }
-            )
-        }
-    ) { measurables, constraints ->
-        val placeable = measurables.first().measure(constraints)
-        val newHeight = (placeable.height - sliderTopCut - sliderBottomCut).coerceAtLeast(0)
-        layout(placeable.width, newHeight) {
-            placeable.place(0, -sliderTopCut)
-        }
-    }
+    CellSlider(
+        value = value, onValueChange = onValueChange, modifier = modifier,
+        valueRange = valueRange, enabled = enabled, steps = steps,
+        onValueChangeFinished = onValueChangeFinished
+    )
 }

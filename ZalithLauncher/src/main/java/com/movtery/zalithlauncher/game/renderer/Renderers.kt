@@ -19,7 +19,6 @@
 package com.movtery.zalithlauncher.game.renderer
 
 import com.movtery.zalithlauncher.context.GlobalContext
-import com.movtery.zalithlauncher.game.renderer.renderers.AstraGLRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.FreedrenoRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.KopperZinkRenderer
@@ -59,25 +58,14 @@ object Renderers {
             PanfrostRenderer
         )
 
-        // AstraGL is appended, not inserted first: the first entry is the renderer a fresh install
-        // falls back to (see setCurrentRenderer), and AstraGL is still experimental, so Kopper Zink
-        // stays the default. Picking AstraGL in the renderer menu stores its id and always wins.
-        if (isAstraGLAvailable()) {
-            addRenderer(AstraGLRenderer)
-        } else {
-            Logger.info(TAG, "AstraGL library (${AstraGLRenderer.LIBRARY_NAME}) is not bundled for this ABI, skipping")
-        }
+        // Optional renderers never replace the first-entry fallback on a fresh install.
+        val optional = runCatching {
+            availableOptionalRenderers(File(
+                GlobalContext.applicationContext.applicationInfo.nativeLibraryDir
+            ))
+        }.getOrDefault(emptyList())
+        optional.forEach(::addRenderer)
     }
-
-    /**
-     * AstraGL is only offered when its native library is present in the app's native library
-     * directory. The library is bundled per ABI, so an arm32 build without it keeps the old
-     * renderer list instead of offering a renderer that would abort at GL init.
-     */
-    private fun isAstraGLAvailable(): Boolean = runCatching {
-        val nativeLibraryDir = GlobalContext.applicationContext.applicationInfo.nativeLibraryDir
-        File(nativeLibraryDir, AstraGLRenderer.LIBRARY_NAME).exists()
-    }.getOrDefault(false)
 
     /**
      * 获取当前的渲染器列表
@@ -113,14 +101,18 @@ object Renderers {
      * @param uniqueIdentifier 渲染器的唯一标识符，用于找到当前想要设置的渲染器
      * @param retryToFirstOnFailure 如果未找到匹配的渲染器，是否跳回渲染器列表的首个渲染器
      */
-    fun setCurrentRenderer(uniqueIdentifier: String, retryToFirstOnFailure: Boolean = true) {
+    fun setCurrentRenderer(
+        uniqueIdentifier: String,
+        retryToFirstOnFailure: Boolean = true,
+        minecraftVersion: String? = null
+    ) {
         if (!isInitialized) throw IllegalStateException("Uninitialized renderer!")
-        currentRenderer = renderers.find { it.getUniqueIdentifier() == uniqueIdentifier } ?: run {
-            if (retryToFirstOnFailure) {
-                val renderer = renderers[0]
-                Logger.warning(TAG, "Incompatible renderer $uniqueIdentifier will be replaced with ${renderer.getUniqueIdentifier()} (${renderer.getRendererName()})")
-                renderer
-            } else null
+        currentRenderer = selectRenderer(renderers, uniqueIdentifier, retryToFirstOnFailure, minecraftVersion)
+        val selected = currentRenderer
+        if (selected == null) {
+            Logger.warning(TAG, "No compatible renderer available for $uniqueIdentifier")
+        } else if (selected.getUniqueIdentifier() != uniqueIdentifier) {
+            Logger.warning(TAG, "Unavailable renderer $uniqueIdentifier replaced with ${selected.getUniqueIdentifier()}")
         }
     }
 

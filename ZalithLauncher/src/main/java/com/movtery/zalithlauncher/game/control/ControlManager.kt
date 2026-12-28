@@ -217,7 +217,7 @@ object ControlManager {
         try {
             inputStream.use { stream ->
                 val jsonString = stream.readString()
-                val layout = loadLayoutFromString(jsonString)
+                val layout = ControlLayoutConverter.importLayout(jsonString)
                 layout.saveToFile(file)
             }
             onFinished()
@@ -229,4 +229,10 @@ object ControlManager {
             catchedError(e)
         }
     }
+
+    /** Export the supported FCL button-layout subset without changing the source layout. */
+    fun exportFcl(layout: ControlLayout): String = ControlLayoutConverter.exportFcl(layout)
+
+    /** Format-detecting import, also usable by migration tools without filesystem access. */
+    fun convertLayout(json: String): ControlLayout = ControlLayoutConverter.importLayout(json)
 }

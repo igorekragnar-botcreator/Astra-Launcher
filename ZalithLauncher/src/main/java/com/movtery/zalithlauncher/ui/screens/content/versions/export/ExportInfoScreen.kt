@@ -455,6 +455,7 @@ fun ExportInfoScreen(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             onClick = onFinishClick,
                             enabled = !isNameEmpty && !isVersionEmpty && (!info.packType.options.requireAuthor || !isAuthorEmpty)
                         ) {

@@ -996,6 +996,10 @@ class SDLGenericMotionListener_API29 extends SDLGenericMotionListener_API26 {
             return SDL_PEN_DEVICE_TYPE_UNKNOWN;
         }
 
+        // InputDevice.isExternal() was added in Android 10. Older APIs cannot classify it.
+        if (Build.VERSION.SDK_INT < 29) {
+            return SDL_PEN_DEVICE_TYPE_UNKNOWN;
+        }
         return penDevice.isExternal() ? SDL_PEN_DEVICE_TYPE_INDIRECT : SDL_PEN_DEVICE_TYPE_DIRECT;
     }
 }

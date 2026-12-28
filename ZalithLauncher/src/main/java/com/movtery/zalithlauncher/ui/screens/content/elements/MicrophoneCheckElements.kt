@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.elements
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -34,7 +36,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -182,6 +183,7 @@ fun MicrophoneCheckDialog(
                     Spacer(modifier = Modifier.size(16.dp))
 
                     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                         modifier = Modifier.fillMaxWidth(),
                         onClick = {
                             micMeter.stop()
@@ -201,7 +203,7 @@ fun VoiceDbShower(
     level: Double,
     modifier: Modifier = Modifier,
     height: Dp = 24.dp,
-    shape: Shape = RoundedCornerShape(50.dp),
+    shape: Shape = StepShape(),
     backgroundColor: Color = itemColor()
 ) {
     val normalizedDb = level.coerceIn(0.0, 100.0) //0~100db

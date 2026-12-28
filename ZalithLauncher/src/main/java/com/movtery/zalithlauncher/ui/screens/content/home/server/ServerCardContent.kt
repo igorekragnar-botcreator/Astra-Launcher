@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home.server
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -43,7 +45,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -494,7 +495,7 @@ private fun QuickLaunchButton(
         iconOnly -> Button(
             onClick = launch,
             modifier = modifier,
-            shape = CircleShape,
+            shape = StepShape(steps = 1),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Icon(
@@ -504,6 +505,7 @@ private fun QuickLaunchButton(
             )
         }
         compact -> Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
             onClick = launch,
             modifier = modifier,
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -784,12 +786,14 @@ private fun ServerCardSettingsDialog(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.weight(1f),
                     onClick = onDismissRequest
                 ) {
                     MarqueeText(text = stringResource(R.string.generic_cancel))
                 }
                 Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.weight(1f),
                     onClick = {
                         ServerCardManager.setCardName(cardId, cardName)
@@ -912,6 +916,7 @@ private fun RefreshDialogItem(
 ) {
     val context = LocalContext.current
     val inFlight by ServerCardManager.inFlightCards.collectAsStateWithLifecycle()
+    val refreshFailed = stringResource(R.string.home_server_card_refresh_failed)
 
     MenuTextButton(
         modifier = modifier,
@@ -921,7 +926,7 @@ private fun RefreshDialogItem(
                 if (!success) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.home_server_card_refresh_failed),
+                        refreshFailed,
                         Toast.LENGTH_SHORT
                     ).show()
                 }

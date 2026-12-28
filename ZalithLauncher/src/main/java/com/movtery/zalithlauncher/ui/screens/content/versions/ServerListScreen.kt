@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
@@ -49,7 +51,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -785,7 +786,7 @@ private fun ServerItem(
             //服务器的图标
             ServerIcon(
                 modifier = Modifier
-                    .clip(shape = RoundedCornerShape(10.dp)),
+                    .clip(shape = StepShape()),
                 server = item,
                 size = 64.dp,
             )
@@ -1276,12 +1277,14 @@ private fun ServerEditDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = onDismissRequest
                         ) {
                             MarqueeText(text = stringResource(R.string.generic_cancel))
                         }
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 if (!isIpEmpty) {

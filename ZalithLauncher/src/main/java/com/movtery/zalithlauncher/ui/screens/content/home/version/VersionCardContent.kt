@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.home.version
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.awaitEachGesture
 import com.movtery.zalithlauncher.ui.theme.GeistMono
@@ -35,7 +37,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -444,6 +445,7 @@ private fun TextLaunchButton(version: Version, modifier: Modifier = Modifier) {
 private fun CompactLaunchButton(version: Version, modifier: Modifier = Modifier) {
     val onLaunch = LocalHomeCardLauncher.current
     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
         onClick = { onLaunch(version) },
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
@@ -468,7 +470,7 @@ private fun IconLaunchButton(version: Version, modifier: Modifier = Modifier) {
     Button(
         onClick = { onLaunch(version) },
         modifier = modifier,
-        shape = CircleShape,
+        shape = StepShape(steps = 1),
         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Icon(

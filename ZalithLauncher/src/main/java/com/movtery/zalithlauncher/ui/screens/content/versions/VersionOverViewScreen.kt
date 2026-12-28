@@ -18,6 +18,17 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
+import com.movtery.zalithlauncher.ui.theme.scene.PixelScene
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -87,6 +98,7 @@ private const val TAG = "VersionOverView"
 
 @Composable
 fun VersionOverViewScreen(
+    onNavigate: (TitledNavKey) -> Unit = {},
     mainScreenKey: TitledNavKey?,
     versionsScreenKey: TitledNavKey?,
     backToMainScreen: () -> Unit,
@@ -131,16 +143,53 @@ fun VersionOverViewScreen(
             }
         )
 
-        AnimatedColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScrollWithBar(state = rememberScrollState())
-                .padding(all = 12.dp),
-            isVisible = isVisible
-        ) { scope ->
-            AnimatedItem(scope) { yOffset ->
+        val compact = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } < 640.dp ||
+            LocalConfiguration.current.fontScale > 1.15f
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!compact) Box(Modifier.weight(0.34f).fillMaxHeight()) {
+                PixelScene(version.getVersionPath().absolutePath, Modifier.fillMaxSize())
+                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = .8f)).padding(16.dp)) {
+                    Text(version.getVersionName(), style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(version.getVersionInfo()?.getInfoString().orEmpty(),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Column(Modifier.weight(0.66f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (compact) Text(version.getVersionName(), style = MaterialTheme.typography.headlineSmall)
+                val tiles = listOf(
+                    R.string.saves_manage to NormalNavKey.Versions.SavesManager,
+                    R.string.mods_manage to NormalNavKey.Versions.ModsManager,
+                    R.string.resource_pack_manage to NormalNavKey.Versions.ResourcePackManager,
+                    R.string.shader_pack_manage to NormalNavKey.Versions.ShadersManager,
+                    R.string.screenshots_manage to NormalNavKey.Versions.ScreenshotsManager,
+                    R.string.servers_list to NormalNavKey.Versions.ServerList,
+                    R.string.versions_settings_config to NormalNavKey.Versions.Config,
+                    R.string.versions_modify_version to NormalNavKey.Versions.ModifyVersion
+                )
+                tiles.chunked(if (compact) 2 else 3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { (label, destination) ->
+                            Surface(onClick = { onNavigate(destination) },
+                                modifier = Modifier.weight(1f).heightIn(min = 64.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = MaterialTheme.shapes.small) {
+                                Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    contentAlignment = Alignment.CenterStart) {
+                                    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                        }
+                        repeat((if (compact) 2 else 3) - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+
+            run {
                 VersionInfoLayout(
-                    modifier = Modifier.offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    modifier = Modifier,
                     version = version,
                     versionSummary = versionSummary,
                     iconFileExists = iconFileExists,
@@ -155,9 +204,9 @@ fun VersionOverViewScreen(
                 )
             }
 
-            AnimatedItem(scope) { yOffset ->
+            run {
                 VersionManagementLayout(
-                    modifier = Modifier.offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    modifier = Modifier,
                     version = version,
                     onShareLog = { logFile ->
                         eventViewModel.sendEvent(
@@ -171,9 +220,9 @@ fun VersionOverViewScreen(
                 )
             }
 
-            AnimatedItem(scope) { yOffset ->
+            run {
                 VersionQuickActions(
-                    modifier = Modifier.offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
+                    modifier = Modifier,
                     accessFolder = { path ->
                         val folder = if (path.isEmpty()) {
                             version.getGameDir()
@@ -200,10 +249,12 @@ fun VersionOverViewScreen(
                     }
                 )
             }
+            }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VersionInfoLayout(
     modifier: Modifier = Modifier,
@@ -225,24 +276,22 @@ private fun VersionInfoLayout(
         modifier = modifier,
         paddingValues = PaddingValues(all = 8.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(all = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             VersionOverviewItem(
                 modifier = Modifier
-                    .padding(start = 4.dp)
-                    .weight(1f),
+                    .padding(start = 4.dp),
                 version = version,
                 versionSummary = versionSummary,
                 refreshKey = refreshKey
             )
-            Row(
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 //添加卡片到主界面
                 val cardExists by remember(version) {
@@ -349,6 +398,7 @@ private fun VersionManagementLayout(
 
             FlowRow {
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = onEditSummary
                 ) {
@@ -357,6 +407,7 @@ private fun VersionManagementLayout(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = onRename
                 ) {
@@ -365,6 +416,7 @@ private fun VersionManagementLayout(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = onExport
                 ) {
@@ -373,6 +425,7 @@ private fun VersionManagementLayout(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     enabled = logExists,
                     onClick = {
@@ -384,6 +437,7 @@ private fun VersionManagementLayout(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     onClick = onDelete,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
@@ -423,6 +477,7 @@ private fun VersionQuickActions(
 
             FlowRow {
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder("") }
                 ) {
@@ -431,6 +486,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder(VersionFolders.SAVES.folderName) }
                 ) {
@@ -439,6 +495,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder(VersionFolders.RESOURCE_PACK.folderName) }
                 ) {
@@ -447,6 +504,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder(VersionFolders.SHADERS.folderName) }
                 ) {
@@ -455,6 +513,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder(VersionFolders.MOD.folderName) }
                 ) {
@@ -463,6 +522,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder("screenshots") }
                 ) {
@@ -471,6 +531,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder("logs") }
                 ) {
@@ -479,6 +540,7 @@ private fun VersionQuickActions(
                     )
                 }
                 OutlinedButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                     modifier = Modifier.padding(end = 12.dp),
                     onClick = { accessFolder("crash-reports") }
                 ) {

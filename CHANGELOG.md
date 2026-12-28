@@ -3,6 +3,30 @@
 All notable changes to this fork are recorded here. Upstream history lives in
 the git lineage of the fork point.
 
+## Astra 1.7 (staging)
+
+- Horizon interface: generated version scenes, adaptive bottom navigation and mini
+  Play, word tabs, a version hub, stepped surfaces, switches and cell sliders.
+- Localized settings search opens the owning section; catalogue project previews
+  keep the existing compatible-version, dependency and installation-folder flow.
+- Home version ordering migrates old grid order without deleting the old layout;
+  move actions work without dragging. Legacy cards and servers remain reachable.
+- Task strip and task sheet, safe control insets, keyboard/gamepad Start-to-Play,
+  an additive Astra transition option and reduced-motion intensity support.
+- Guard older Android pen APIs and USB receiver registration, correct SDL surface
+  format, load file-manager settings off the UI thread, and use configuration-aware
+  localized text in the server refresh callback.
+- Worlds use an adaptive list/detail layout and an explicit select-then-restore
+  copy timeline. Failed pre-launch backups offer Retry, launch without a copy,
+  or Cancel; crash recovery actions stay outside scrolling advice.
+- Import/export a supported subset of FCL v21 and ZL2 keyboard control layouts,
+  rejecting unsupported behavior instead of silently dropping it.
+- Sanitize common tokens, credentials and private paths before log HTTP uploads;
+  local logs stay unchanged. Filtering is best-effort: review before sharing.
+- Renderer fallback handles missing/empty registries and revalidates declared
+  Minecraft compatibility at launch, before native loading.
+- Includes all Astra 1.6 reliability fixes. This staging version is not a public release.
+
 ## Astra 1.6
 
 - Log uploads now reject missing, empty, unreadable and oversized files, enforce

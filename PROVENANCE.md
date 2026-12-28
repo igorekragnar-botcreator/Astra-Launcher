@@ -84,3 +84,14 @@ remaining upstream primitives stay credited artifacts under GPL-3.0/LGPL-3.0.
 Astra Launcher is its own product: its own name, icon, colors, and repository.
 It is not affiliated with Mojang Studios or Microsoft, and it does not
 redistribute any of their code or assets.
+
+
+## LTW (Horizon development branch)
+
+The optional Large Thin Wrapper is from MojoLauncher/LTW, commit
+`ec0e899247bf79e93159c9e63e01cad2a54449d4`, LGPL-3.0, by artDev,
+SerpentSpirale, CADIndie and contributors. The official CI AAR is unchanged;
+complete corresponding source and dependency notices, license texts, SHA-256
+hashes and rebuild/replacement instructions are in [third_party/ltw](third_party/ltw/README.md).
+The launcher remains GPL-3.0-or-later with the ZalithLauncher 2 / Basalt lineage
+above intact. No MojoLauncher branding or input implementation is imported.

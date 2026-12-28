@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions.elements
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import android.content.Context
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +38,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -334,12 +335,14 @@ private fun ModsUpdateListDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(0.5f),
                             onClick = onCancel
                         ) {
                             MarqueeText(text = stringResource(R.string.generic_cancel))
                         }
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(0.5f),
                             onClick = onConfirm
                         ) {
@@ -390,7 +393,7 @@ private fun ModsUpdateEntryItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AssetsIcon(
-                    modifier = Modifier.clip(shape = RoundedCornerShape(12.dp)),
+                    modifier = Modifier.clip(shape = StepShape()),
                     size = 52.dp,
                     iconUrl = data.project.iconUrl
                 )

@@ -1063,12 +1063,14 @@ private fun CreateNewLayoutDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = onDismissRequest
                         ) {
                             MarqueeText(text = stringResource(R.string.generic_cancel))
                         }
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = onClick@{
                                 if (isNameError || isAuthorNameError || isVersionNameError) return@onClick

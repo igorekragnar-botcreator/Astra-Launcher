@@ -18,21 +18,18 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.versions
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,49 +37,49 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.nonInteractiveScrollbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
@@ -104,12 +101,11 @@ import com.movtery.zalithlauncher.ui.components.CardTitleLayout
 import com.movtery.zalithlauncher.ui.components.ContentCheckBox
 import com.movtery.zalithlauncher.ui.components.EdgeDirection
 import com.movtery.zalithlauncher.ui.components.IconTextButton
-import com.movtery.zalithlauncher.ui.components.LittleTextLabel
 import com.movtery.zalithlauncher.ui.components.ProgressDialog
 import com.movtery.zalithlauncher.ui.components.ScalingLabel
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
 import com.movtery.zalithlauncher.ui.components.SimpleTextInputField
-import com.movtery.zalithlauncher.ui.components.TooltipIconButton
+import com.movtery.zalithlauncher.ui.components.StepDialog
 import com.movtery.zalithlauncher.ui.components.fadeEdge
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
@@ -127,11 +123,14 @@ import com.movtery.zalithlauncher.ui.screens.content.versions.elements.filterSav
 import com.movtery.zalithlauncher.ui.screens.content.versions.layouts.VersionChunkBackground
 import com.movtery.zalithlauncher.ui.theme.itemColor
 import com.movtery.zalithlauncher.ui.theme.onItemColor
-import com.movtery.zalithlauncher.utils.animation.getAnimateTween
 import com.movtery.zalithlauncher.utils.animation.swapAnimateDpAsState
 import com.movtery.zalithlauncher.utils.copyText
 import com.movtery.zalithlauncher.utils.formatDate
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
+import java.io.File
+import java.util.Date
+import kotlin.time.DurationUnit
+import kotlin.time.toDuration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -139,10 +138,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
-import java.io.File
-import java.util.Date
-import kotlin.time.DurationUnit
-import kotlin.time.toDuration
 
 private class SavesManageViewModel(
     val minecraftVersion: String,
@@ -395,7 +390,15 @@ fun SavesManagerScreen(
                             savesList = viewModel.filteredSaves,
                             quickPlay = quickPlay,
                             minecraftVersion = minecraftVersion,
-                            updateOperation = { savesOperation = it }
+                            updateOperation = { savesOperation = it },
+                            savesDir = savesDir,
+                            restoreBackup = { save, archive ->
+                                runProgress {
+                                    WorldBackups(savesDir, ensureGameStopped = {
+                                        check(listBlockingProcesses(context).isEmpty()) { closeGameMessage }
+                                    }).restore(save.saveFile, archive)
+                                }
+                            }
                         )
                     }
                 }
@@ -550,221 +553,194 @@ private fun SavesActionsHeader(
  * @param minecraftVersion 当前版本的 Minecraft 版本
  */
 @Composable
-private fun SavesList(
+internal fun SavesList(
     modifier: Modifier = Modifier,
     savesList: List<SaveData>?,
     quickPlay: VersionInfo.QuickPlay,
     minecraftVersion: String,
-    updateOperation: (SavesOperation) -> Unit
+    updateOperation: (SavesOperation) -> Unit,
+    savesDir: File,
+    restoreBackup: (SaveData, File) -> Unit
 ) {
-    savesList?.let { list ->
-        if (list.isNotEmpty()) {
-            val scrollState = rememberLazyListState()
-            LazyColumn(
-                modifier = modifier.nonInteractiveScrollbar(
-                    state = scrollState.scrollIndicatorState!!,
-                    orientation = Orientation.Vertical,
-                ),
-                contentPadding = PaddingValues(all = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                state = scrollState,
-            ) {
-                items(list) { saveData ->
-                    SaveItemLayout(
-                        modifier = Modifier.fillMaxWidth(),
-                        saveData = saveData,
-                        quickPlay = quickPlay,
-                        minecraftVersion = minecraftVersion,
-                        updateOperation = updateOperation
-                    )
+    if (savesList.isNullOrEmpty()) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(stringResource(if (savesList == null) R.string.saves_manage_no_saves
+                else R.string.generic_no_matching_items))
+        }
+        return
+    }
+    val context = LocalContext.current
+    var selectedPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val selected = savesList.firstOrNull { it.saveFile.path == selectedPath }
+    BoxWithConstraints(modifier) {
+        val split = maxWidth >= 640.dp && LocalConfiguration.current.fontScale <= 1.15f
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (split || selected == null) {
+                LazyColumn(
+                    Modifier.weight(1f).fillMaxHeight(),
+                    contentPadding = PaddingValues(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(savesList, key = { it.saveFile.path }) { save ->
+                        val active = selected?.saveFile == save.saveFile
+                        Surface(
+                            onClick = { selectedPath = save.saveFile.path },
+                            shape = MaterialTheme.shapes.small,
+                            color = if (active) MaterialTheme.colorScheme.surfaceContainerHigh
+                                else MaterialTheme.colorScheme.surfaceContainerLow,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 68.dp).semantics { this.selected = active }
+                        ) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                SaveIcon(Modifier.size(44.dp).clip(MaterialTheme.shapes.small), save)
+                                Column {
+                                    MinecraftColorTextNormal(
+                                        inputText = save.levelName ?: save.saveFile.name,
+                                        style = MaterialTheme.typography.bodyLarge, maxLines = 2
+                                    )
+                                    Text(save.levelMCVersion ?: save.saveFile.name,
+                                        color = if (save.isValid && !save.isCompatible(minecraftVersion))
+                                            MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        } else {
-            //如果列表是空的，则是由搜索导致的
-            //展示“无匹配项”文本
-            Box(modifier = Modifier.fillMaxSize()) {
-                ScalingLabel(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = stringResource(R.string.generic_no_matching_items)
-                )
+            if (split || selected != null) {
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (!split) TextButton(shape = MaterialTheme.shapes.large, onClick = { selectedPath = null },
+                        modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text("‹  " + stringResource(R.string.astra_world_back))
+                    }
+                    if (selected == null) {
+                        Text(stringResource(R.string.astra_world_choose), style = MaterialTheme.typography.titleLarge)
+                    } else {
+                        val save = selected
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(save.levelName ?: save.saveFile.name,
+                                Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                            SaveOperationMenu(save.isValid, 48.dp, 24.dp,
+                                quickPlay.isQuickPlaySingleplayer,
+                                onQuickPlayClick = { updateOperation(SavesOperation.QuickPlay(save)) },
+                                onRenameClick = { updateOperation(SavesOperation.RenameSave(save)) },
+                                onBackupClick = { updateOperation(SavesOperation.BackupSave(save)) },
+                                onRestoreClick = { updateOperation(SavesOperation.RestoreBackup(save)) },
+                                onDeleteClick = { updateOperation(SavesOperation.DeleteSave(save)) })
+                        }
+                        // The only filled action is Play until a historical copy is selected.
+                        TextButton(
+                            shape = MaterialTheme.shapes.large,
+                            onClick = { updateOperation(SavesOperation.QuickPlay(save)) },
+                            enabled = save.isValid && quickPlay.isQuickPlaySingleplayer,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) { Text("✦  " + stringResource(R.string.astra_world_play)) }
+                        if (!quickPlay.isQuickPlaySingleplayer) Text(
+                            stringResource(R.string.astra_world_quick_play_reason),
+                            style = MaterialTheme.typography.bodySmall)
+                        WorldCopyTimeline(save, savesDir, restoreBackup)
+                        var showInfo by remember(save) { mutableStateOf(false) }
+                        TextButton(shape = MaterialTheme.shapes.large,
+                            onClick = { showInfo = !showInfo }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.saves_manage_info))
+                        }
+                        if (showInfo) SaveInfoTooltip(save) { seed ->
+                            copyText(COPY_LABEL_SAVE_SEED, seed, context)
+                        }
+                    }
+                }
             }
-        }
-    } ?: run {
-        //如果为null，则代表本身就没有存档可以展示
-        Box(modifier = Modifier.fillMaxSize()) {
-            ScalingLabel(
-                modifier = Modifier.align(Alignment.Center),
-                text = stringResource(R.string.saves_manage_no_saves)
-            )
         }
     }
 }
 
-/**
- * @param saveData 存档信息
- * @param minecraftVersion 当前版本的 Minecraft 版本
- */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-private fun SaveItemLayout(
-    modifier: Modifier = Modifier,
-    saveData: SaveData,
-    quickPlay: VersionInfo.QuickPlay,
-    minecraftVersion: String,
-    onClick: () -> Unit = {},
-    updateOperation: (SavesOperation) -> Unit = {},
-    shape: Shape = MaterialTheme.shapes.large,
-    itemColor: Color = itemColor(),
-    itemContentColor: Color = onItemColor(),
+private fun WorldCopyTimeline(
+    save: SaveData,
+    savesDir: File,
+    restoreBackup: (SaveData, File) -> Unit
 ) {
-    //存档是否与当前 MC 版本兼容
-    val isCompatible = saveData.isCompatible(minecraftVersion)
-
     val context = LocalContext.current
-
-    val scale = remember { Animatable(initialValue = 0.95f) }
-    LaunchedEffect(Unit) {
-        scale.animateTo(targetValue = 1f, animationSpec = getAnimateTween())
-    }
-
-    Surface(
-        modifier = modifier.graphicsLayer(scaleY = scale.value, scaleX = scale.value),
-        onClick = onClick,
-        shape = shape,
-        color = itemColor,
-        contentColor = itemContentColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(all = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            //存档的封面图标
-            SaveIcon(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(shape = RoundedCornerShape(10.dp)),
-                saveData = saveData
-            )
-
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterVertically)
-                    .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                val levelName = saveData.levelName
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    MinecraftColorTextNormal(
-                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE),
-                        inputText = (levelName ?: saveData.saveFile.name),
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 1
-                    )
-
-                    if (saveData.isValid) {
-                        saveData.levelMCVersion?.takeIf { it.isNotEmpty() }?.let { levelMCVer ->
-                            if (isCompatible) {
-                                LittleTextLabel(
-                                    text = levelMCVer
-                                )
-                            } else {
-                                LittleTextLabel(
-                                    text = levelMCVer,
-                                    color = MaterialTheme.colorScheme.error,
-                                    contentColor = MaterialTheme.colorScheme.onError
-                                )
-                            }
-                        }
-
-                        //虽然极限模式与 gameMode 是分离开的
-                        //不过它可以算作是一种游戏模式，毕竟创建世界时，极限模式就是在游戏模式里面选择的
-                        if (saveData.hardcoreMode == true) {
-                            LittleTextLabel(text = stringResource(R.string.saves_manage_hardcore))
-                        } else {
-                            saveData.gameMode?.let { gameMode ->
-                                LittleTextLabel(text = stringResource(gameMode.nameRes))
-                            }
-                        }
-                    }
-                }
-
-                if (saveData.isValid) {
-                    Row(
-                        modifier = Modifier.alpha(0.7f),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        val timeString = formatDate(
-                            date = Date(saveData.lastPlayed ?: saveData.saveFile.lastModified()),
-                            pattern = stringResource(R.string.date_format)
-                        )
-                        Text(
-                            text = stringResource(R.string.saves_manage_last_played, timeString),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
+    var archives by remember(save) { mutableStateOf<List<File>?>(null) }
+    var failed by remember(save) { mutableStateOf(false) }
+    var gameOpen by remember(save) { mutableStateOf(true) }
+    LaunchedEffect(save) {
+        try {
+            val result = withContext(Dispatchers.IO) {
+                WorldBackups(savesDir).archives(save.saveFile) to listBlockingProcesses(context).isNotEmpty()
             }
+            archives = result.first
+            gameOpen = result.second
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            failed = true
+        }
+    }
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(save) {
+        val refresh = scope.launch {
+            gameOpen = withContext(Dispatchers.IO) { listBlockingProcesses(context).isNotEmpty() }
+        }
+        onPauseOrDispose { refresh.cancel() }
+    }
+    Text(stringResource(R.string.world_backups_title), style = MaterialTheme.typography.titleMedium)
+    when {
+        failed -> Text(stringResource(R.string.world_backups_failed))
+        archives == null -> Text(stringResource(R.string.world_backups_loading))
+        else -> CopyTimeline(archives!!, gameOpen, onRestore = { restoreBackup(save, it) })
+    }
+}
 
-            Row(
-                modifier = Modifier.align(Alignment.CenterVertically),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (saveData.isValid) {
-                    //详细信息展示
-                    TooltipIconButton(
-                        modifier = Modifier.size(38.dp),
-                        tooltip = {
-                            RichTooltip(
-                                modifier = Modifier.padding(all = 3.dp),
-                                title = { Text(text = stringResource(R.string.saves_manage_info)) },
-                                shadowElevation = 3.dp
-                            ) {
-                                SaveInfoTooltip(saveData) { seed ->
-                                    copyText(COPY_LABEL_SAVE_SEED, seed, context)
-                                }
-                            }
-                        }
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_info_outlined),
-                            contentDescription = stringResource(R.string.saves_manage_info)
-                        )
-                    }
-                } else {
-                    Text(
-                        text = stringResource(R.string.saves_manage_invalid),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+/** A tap selects only. Restoring is a separate, explicit action. Null denotes Now. */
+@Composable
+internal fun CopyTimeline(
+    archives: List<File>,
+    gameOpen: Boolean,
+    onRestore: (File) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedPath by rememberSaveable(archives.map { it.path }) { mutableStateOf<String?>(null) }
+    val selected = archives.firstOrNull { it.path == selectedPath }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(if (archives.isEmpty()) R.string.astra_copy_empty else R.string.astra_copy_choose),
+            style = MaterialTheme.typography.bodySmall)
+        // WorldBackups returns newest first; the timeline reads oldest → newest → Now.
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            (archives.take(3).reversed() + listOf<File?>(null)).forEach { archive ->
+                val active = archive?.path == selectedPath
+                val label = if (archive == null) stringResource(R.string.astra_copy_now) else {
+                    val stamp = archive.name.substringBefore('-').toLongOrNull() ?: archive.lastModified()
+                    formatDate(Date(stamp), stringResource(R.string.date_format))
                 }
-
-                //更多存档操作
-                SaveOperationMenu(
-                    saveValid = saveData.isValid,
-                    buttonSize = 38.dp,
-                    iconSize = 26.dp,
-                    canQuickPlay = quickPlay.isQuickPlaySingleplayer,
-                    onQuickPlayClick = {
-                        updateOperation(SavesOperation.QuickPlay(saveData))
-                    },
-                    onRenameClick = {
-                        updateOperation(SavesOperation.RenameSave(saveData))
-                    },
-                    onBackupClick = {
-                        updateOperation(SavesOperation.BackupSave(saveData))
-                    },
-                    onRestoreClick = {
-                        updateOperation(SavesOperation.RestoreBackup(saveData))
-                    },
-                    onDeleteClick = {
-                        updateOperation(SavesOperation.DeleteSave(saveData))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = if (active) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    Column(
+                        Modifier.selectable(selected = active, role = Role.RadioButton,
+                            onClick = { selectedPath = archive?.path })
+                            .heightIn(min = 64.dp).padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(if (active) "◆" else "◇")
+                        Text(label, style = MaterialTheme.typography.labelSmall)
                     }
-                )
+                }
             }
         }
+        if (gameOpen) Text(stringResource(R.string.world_backups_close_game),
+            style = MaterialTheme.typography.bodySmall)
+        Button(
+            shape = MaterialTheme.shapes.large,
+            enabled = selected != null && !gameOpen,
+            onClick = { selected?.let(onRestore) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("restore-copy")
+        ) { Text(stringResource(R.string.astra_copy_restore)) }
     }
 }
 
@@ -1049,37 +1025,28 @@ private fun SaveOperation(
                     loadFailed = true
                 }
             }
-            AlertDialog(
+            val context = LocalContext.current
+            var gameOpen by remember(world) { mutableStateOf(true) }
+            LaunchedEffect(world) {
+                gameOpen = withContext(Dispatchers.IO) { listBlockingProcesses(context).isNotEmpty() }
+            }
+            StepDialog(
+                title = stringResource(R.string.world_backups_title),
                 onDismissRequest = { updateOperation(SavesOperation.None) },
-                title = { Text(stringResource(R.string.world_backups_title)) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text(stringResource(R.string.world_backups_restore_help))
-                        when {
-                            loadFailed -> Text(stringResource(R.string.world_backups_failed))
-                            archives == null -> Text(stringResource(R.string.world_backups_loading))
-                            archives!!.isEmpty() -> Text(stringResource(R.string.world_backups_empty))
-                            else -> archives!!.forEach { archive ->
-                                val timestamp = archive.name.substringBefore('-').toLongOrNull()
-                                    ?: archive.lastModified()
-                                TextButton(onClick = {
-                                    restoreBackup(savesOperation.saveData, archive)
-                                }) {
-                                    Text(stringResource(
-                                        R.string.world_backups_restore,
-                                        formatDate(Date(timestamp), stringResource(R.string.date_format))
-                                    ))
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { updateOperation(SavesOperation.None) }) {
+                actions = {
+                    TextButton(shape = MaterialTheme.shapes.large, onClick = { updateOperation(SavesOperation.None) },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.generic_cancel))
                     }
                 }
-            )
+            ) {
+                when {
+                    loadFailed -> Text(stringResource(R.string.world_backups_failed))
+                    archives == null -> Text(stringResource(R.string.world_backups_loading))
+                    else -> CopyTimeline(archives!!, gameOpen,
+                        onRestore = { restoreBackup(savesOperation.saveData, it) })
+                }
+            }
         }
         is SavesOperation.DeleteSave -> {
             val saveData = savesOperation.saveData

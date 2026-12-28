@@ -661,6 +661,7 @@ private fun CustomThemeDialog(
                         horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 onChangeFinished()
@@ -670,6 +671,7 @@ private fun CustomThemeDialog(
                             MarqueeText(text = stringResource(R.string.generic_cancel))
                         }
                         Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 onConfirm(selectedColor)

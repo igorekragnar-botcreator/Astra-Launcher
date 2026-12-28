@@ -154,7 +154,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
     public void surfaceChanged(){
         // The first two args are ignored
-        surfaceChanged(null, 0, windowWidth, windowHeight);
+        surfaceChanged(null, android.graphics.PixelFormat.RGB_565, windowWidth, windowHeight);
     }
 
     // Called when the surface is resized

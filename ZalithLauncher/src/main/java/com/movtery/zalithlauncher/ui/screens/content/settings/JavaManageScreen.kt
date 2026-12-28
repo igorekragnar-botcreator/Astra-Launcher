@@ -513,6 +513,7 @@ private fun SelectJavaRuntimeDialog(
                     }
 
                     Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                         modifier = Modifier.fillMaxWidth(),
                         onClick = onDismissRequest
                     ) {

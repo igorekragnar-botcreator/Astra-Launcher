@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.CubicBezierEasing
@@ -43,7 +45,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -113,7 +114,7 @@ import kotlin.math.roundToInt
  * The deck is a permanent part of the layout instead of a draggable upstream action menu.
  */
 @Composable
-fun LauncherScreen(
+fun LegacyLauncherScreen(
     backStackViewModel: ScreenBackStackViewModel,
     navigateToVersions: (Version) -> Unit,
     onLaunchGame: (Version?) -> Unit,
@@ -317,16 +318,16 @@ private fun AccountCapsule(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(StepShape(steps = 1))
                     .background(palette.surfaceContainerHighest.copy(alpha = 0.4f))
-                    .border(1.dp, palette.primary.copy(alpha = 0.3f), CircleShape),
+                    .border(1.dp, palette.primary.copy(alpha = 0.3f), StepShape(steps = 1)),
                 contentAlignment = Alignment.Center
             ) {
                 if (account != null) {
                     PlayerFace(
                         account = account,
                         avatarSize = 34.dp,
-                        modifier = Modifier.clip(CircleShape)
+                        modifier = Modifier.clip(StepShape(steps = 1))
                     )
                 } else {
                     Icon(

@@ -44,6 +44,15 @@ class LaunchGameViewModel : ViewModel() {
      */
     val launchGameOperation = _launchGameOperation.asStateFlow()
 
+    private var retryLaunch: (() -> Unit)? = null
+
+    fun retryBackup() {
+        if (_launchFlow.value?.backupFailure?.value == null) return
+        val request = retryLaunch ?: return
+        cancel()
+        request()
+    }
+
     fun start(
         activity: Activity,
         version: Version,
@@ -53,40 +62,46 @@ class LaunchGameViewModel : ViewModel() {
         skipAccountRefresh: Boolean,
         recoveryConfig: LaunchConfig? = null
     ) {
-        _launchFlow.update {
-            GameLaunchFlow(viewModelScope).also {
-                it.launch(
-                    context = activity,
-                    version = version,
-                    exitActivity = exitActivity,
-                    submitError = submitError,
-                    onReloginRequired = { account ->
-                        activity.runOnUiThread {
-                            updateOperation(
-                                LaunchGameOperation.AccountRelogin(account, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
-                            )
-                        }
-                        cancel()
-                    },
-                    onRefreshFailed = { account, th ->
-                        activity.runOnUiThread {
-                            updateOperation(
-                                LaunchGameOperation.AccountRefreshFailed(account, th, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
-                            )
-                        }
-                        cancel()
-                    },
-                    onComplete = {
-                        _launchFlow.update { null }
-                    },
-                    skipAccountRefresh = skipAccountRefresh,
-                    recoveryConfig = recoveryConfig
-                )
-            }
+        if (_launchFlow.value != null) return
+        val flow = GameLaunchFlow(viewModelScope)
+        retryLaunch = {
+            start(activity, version, exitActivity, submitError, quickPlay, skipAccountRefresh, recoveryConfig)
         }
+        _launchFlow.value = flow
+        flow.launch(
+            context = activity,
+            version = version,
+            exitActivity = exitActivity,
+            submitError = submitError,
+            onReloginRequired = { account ->
+                activity.runOnUiThread {
+                    updateOperation(
+                        LaunchGameOperation.AccountRelogin(account, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
+                    )
+                }
+                cancel()
+            },
+            onRefreshFailed = { account, th ->
+                activity.runOnUiThread {
+                    updateOperation(
+                        LaunchGameOperation.AccountRefreshFailed(account, th, version, quickPlay, recoveryConfig = recoveryConfig?.copy(account = account))
+                    )
+                }
+                cancel()
+            },
+            onComplete = {
+                if (_launchFlow.value === flow) {
+                    _launchFlow.value = null
+                    retryLaunch = null
+                }
+            },
+            skipAccountRefresh = skipAccountRefresh,
+            recoveryConfig = recoveryConfig
+        )
     }
 
     fun cancel() {
+        retryLaunch = null
         _launchFlow.value?.cancel()
         _launchFlow.update { null }
     }

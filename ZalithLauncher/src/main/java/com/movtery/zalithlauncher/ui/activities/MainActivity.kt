@@ -30,9 +30,16 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -64,6 +71,8 @@ import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
 import com.movtery.zalithlauncher.ui.base.ObserveFullScreenSetting
 import com.movtery.zalithlauncher.ui.buildAppendedText
 import com.movtery.zalithlauncher.ui.components.SimpleAlertDialog
+import com.movtery.zalithlauncher.ui.components.StepDialog
+import com.movtery.zalithlauncher.ui.components.StepLaunchTasks
 import com.movtery.zalithlauncher.ui.guide.NextTipLabel
 import com.movtery.zalithlauncher.ui.guide.rememberAppGuides
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
@@ -114,8 +123,8 @@ import com.movtery.zalithlauncher.viewmodel.VulkanCheckerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -384,21 +393,43 @@ class MainActivity : BaseAppCompatActivity() {
                         val backupFailure by flow.backupFailure.collectAsStateWithLifecycle()
                         val failure = backupFailure
                         if (failure != null) {
-                            SimpleAlertDialog(
+                            StepDialog(
                                 title = stringResource(R.string.world_backups_failed),
-                                text = stringResource(R.string.world_backups_launch_choice, failure.reason),
-                                confirmText = stringResource(R.string.world_backups_launch_without),
-                                onConfirm = { flow.launchWithoutBackup() },
-                                onDismiss = { launchGameViewModel.cancel() }
-                            )
-                        } else {
-                            TitleTaskFlowDialog(
-                                title = stringResource(R.string.main_launch_game),
-                                tasks = launchTasks,
-                                onCancel = {
-                                    launchGameViewModel.cancel()
+                                onDismissRequest = { launchGameViewModel.cancel() },
+                                actions = {
+                                    Button(
+                                        shape = MaterialTheme.shapes.large,
+                                        onClick = { launchGameViewModel.retryBackup() },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.astra_copy_retry)) }
+                                    TextButton(
+                                        shape = MaterialTheme.shapes.large,
+                                        onClick = { flow.launchWithoutBackup() },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.world_backups_launch_without)) }
+                                    TextButton(
+                                        shape = MaterialTheme.shapes.large,
+                                        onClick = { launchGameViewModel.cancel() },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.generic_cancel)) }
                                 }
-                            )
+                            ) {
+                                Text(stringResource(R.string.world_backups_launch_choice, failure.reason))
+                            }
+                        } else {
+                            StepDialog(
+                                title = stringResource(R.string.main_launch_game),
+                                onDismissRequest = { launchGameViewModel.cancel() },
+                                actions = {
+                                    TextButton(
+                                        shape = MaterialTheme.shapes.large,
+                                        onClick = { launchGameViewModel.cancel() },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    ) { Text(stringResource(R.string.generic_cancel)) }
+                                }
+                            ) {
+                                StepLaunchTasks(launchTasks)
+                            }
                         }
                     }
                 }

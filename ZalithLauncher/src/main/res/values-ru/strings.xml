@@ -1482,4 +1482,6 @@
     <string name="fm_property_folders">Папок</string>
     <string name="fm_calculating">Подсчёт…</string>
     <string name="fm_name_conflict">Элемент с таким именем уже существует</string>
+
+    <!-- Horizon home and shared bottom navigation. -->
 </resources>

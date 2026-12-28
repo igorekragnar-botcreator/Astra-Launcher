@@ -18,6 +18,11 @@
 
 package com.movtery.zalithlauncher.ui.screens.main
 
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.movtery.zalithlauncher.viewmodel.LaunchGameViewModel
+import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperation
+
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -30,6 +35,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -107,7 +113,11 @@ import com.movtery.zalithlauncher.ui.screens.content.navigateToDownload
 import com.movtery.zalithlauncher.ui.screens.navigateTo
 import com.movtery.zalithlauncher.ui.screens.onBack
 import com.movtery.zalithlauncher.ui.screens.rememberTransitionSpec
-import com.movtery.zalithlauncher.ui.theme.AstraBackdrop
+import com.movtery.zalithlauncher.ui.screens.content.HorizonBottomBar
+import com.movtery.zalithlauncher.ui.screens.content.HorizonTaskStrip
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ExperimentalMaterial3Api
+import com.movtery.zalithlauncher.ui.theme.StepShape
 import com.movtery.zalithlauncher.ui.theme.backgroundColor
 import com.movtery.zalithlauncher.ui.theme.cardColor
 import com.movtery.zalithlauncher.ui.theme.festivals.FestivalTitleText
@@ -145,6 +155,10 @@ fun MainScreen(
     modifyVersionViewModel: ModifyVersionViewModel,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit
 ) {
+    val launchViewModel: LaunchGameViewModel = viewModel()
+    val launchFlow by launchViewModel.launchFlow.collectAsStateWithLifecycle()
+    val launchOperation by launchViewModel.launchGameOperation.collectAsStateWithLifecycle()
+    val isLaunching = launchFlow != null || launchOperation != LaunchGameOperation.None
     val tasks by TaskSystem.tasksFlow.collectAsStateWithLifecycle()
 
     //监控当前是否有任务正在进行
@@ -176,7 +190,7 @@ fun MainScreen(
 
     val backgroundColor = if (isBackgroundValid) {
         backgroundColor().copy(alpha = launcherBackgroundOpacity)
-    } else Color.Transparent
+    } else MaterialTheme.colorScheme.surface
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -184,57 +198,23 @@ fun MainScreen(
         contentColor = onBackgroundColor()
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (!isBackgroundValid) {
-                AstraBackdrop()
-            }
-
-            Row(modifier = Modifier.fillMaxSize()) {
-                AstraNavRail(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(NavRailWidth),
-                    mainScreenKey = mainScreenKey,
-                    inLauncherScreen = inLauncherScreen,
-                    taskRunning = tasks.isNotEmpty(),
-                    isTasksExpanded = isTaskMenuExpanded,
-                    onHome = toMainScreen,
-                    onDownload = {
-                        screenBackStackModel.navigateToDownload()
-                    },
-                    onMultiplayer = {
-                        screenBackStackModel.mainScreen.removeAndNavigateTo(
-                            removes = screenBackStackModel.clearBeforeNavKeys,
-                            screenKey = NormalNavKey.Multiplayer
-                        )
-                    },
-                    onSettings = {
-                        screenBackStackModel.mainScreen.removeAndNavigateTo(
-                            removes = screenBackStackModel.clearBeforeNavKeys,
-                            screenKey = screenBackStackModel.settingsScreen
-                        )
-                    },
-                    onFileManager = {
-                        eventViewModel.sendEvent(
-                            EventViewModel.Event.OpenFileManager(
-                                rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath
-                            )
-                        )
-                    },
-                    onTasks = {
-                        changeTasksExpandedState()
-                    },
-                )
+            Column(modifier = Modifier.fillMaxSize().safeDrawingPadding().onPreviewKeyEvent { event ->
+                if (event.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BUTTON_START &&
+                    event.nativeKeyEvent.action == android.view.KeyEvent.ACTION_UP && !isLaunching) {
+                    eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(null)); true
+                } else false
+            }) {
 
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                 ) {
-                    if (!inLauncherScreen) {
+                    if (!inLauncherScreen && mainScreenKey !is NestedNavKey.Download && mainScreenKey !is NestedNavKey.Settings && mainScreenKey !is NormalNavKey.Multiplayer) {
                         ScreenHeader(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp),
+                                .height(48.dp),
                             mainScreenKey = mainScreenKey,
                             onScreenBack = {
                                 screenBackStackModel.mainScreen.backStack.removeFirstOrNull()
@@ -258,103 +238,54 @@ fun MainScreen(
                             submitError = submitError
                         )
 
-                        TaskMenu(
-                            tasks = tasks,
-                            isExpanded = isTaskMenuExpanded,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .fillMaxWidth(0.32f)
-                                .align(Alignment.CenterStart)
-                                .padding(all = 6.dp)
-                        ) {
-                            changeTasksExpandedState()
-                        }
+
                     }
+                }
+                HorizonTasksSheet(tasks, isTaskMenuExpanded, ::changeTasksExpandedState)
+                HorizonTaskStrip(tasks, onOpen = {
+                    if (!isTaskMenuExpanded) changeTasksExpandedState()
+                })
+                if (inLauncherScreen || mainScreenKey is NestedNavKey.Download ||
+                    mainScreenKey is NestedNavKey.Settings || mainScreenKey is NormalNavKey.Multiplayer) {
+                    HorizonBottomBar(
+                        selected = when(mainScreenKey) {
+                            is NestedNavKey.Download -> 1
+                            is NormalNavKey.Multiplayer -> 2
+                            is NestedNavKey.Settings -> 3
+                            else -> 0
+                        },
+                        isLaunching = isLaunching,
+                        onHome = toMainScreen,
+                        onCatalog = {
+                            // Re-enter without clearing its category/project back stack.
+                            if (screenBackStackModel.downloadScreen.backStack.isEmpty())
+                                screenBackStackModel.downloadScreen.clearWith(screenBackStackModel.downloadGameScreen)
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.downloadScreen)
+                        },
+                        onNetwork = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = NormalNavKey.Multiplayer)
+                        },
+                        onSettings = {
+                            screenBackStackModel.mainScreen.removeAndNavigateTo(
+                                removes = screenBackStackModel.clearBeforeNavKeys,
+                                screenKey = screenBackStackModel.settingsScreen)
+                        },
+                        onFiles = { eventViewModel.sendEvent(EventViewModel.Event.OpenFileManager(
+                            rootPath = PathManager.DIR_FILES_EXTERNAL.absolutePath)) },
+                        onTasks = { changeTasksExpandedState() },
+                        onPlay = { eventViewModel.sendEvent(EventViewModel.Event.Launch.Game(null)) }
+                    )
                 }
             }
         }
     }
 }
 
-/**
- * Persistent Astra navigation rail. Replaces the upstream top bar: brand mark at the top,
- * icon destinations in the middle and utilities (tasks, files) pinned to the bottom.
- */
-@Composable
-private fun AstraNavRail(
-    mainScreenKey: TitledNavKey?,
-    inLauncherScreen: Boolean,
-    taskRunning: Boolean,
-    isTasksExpanded: Boolean,
-    onHome: () -> Unit,
-    onDownload: () -> Unit,
-    onMultiplayer: () -> Unit,
-    onSettings: () -> Unit,
-    onFileManager: () -> Unit,
-    onTasks: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val palette = MaterialTheme.colorScheme
-    val hasWallpaper = LocalBackgroundViewModel.current?.isValid == true
 
-    Surface(
-        modifier = modifier,
-        color = palette.surfaceContainerLowest.copy(alpha = if (hasWallpaper) 0.45f else 0.72f),
-        contentColor = palette.onSurfaceVariant
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            AstraRailLogo(onClick = onHome)
-            Spacer(modifier = Modifier.height(6.dp))
-
-            AstraRailItem(
-                selected = inLauncherScreen,
-                icon = R.drawable.ic_home_filled,
-                label = stringResource(R.string.generic_main_menu),
-                onClick = onHome
-            )
-            AstraRailItem(
-                selected = mainScreenKey is NestedNavKey.Download,
-                icon = R.drawable.ic_download_2_filled,
-                label = stringResource(R.string.generic_download),
-                onClick = onDownload
-            )
-            AstraRailItem(
-                selected = mainScreenKey is NormalNavKey.Multiplayer,
-                icon = R.drawable.ic_group_filled,
-                label = stringResource(R.string.terracotta),
-                onClick = onMultiplayer
-            )
-            AstraRailItem(
-                selected = mainScreenKey is NestedNavKey.Settings,
-                icon = R.drawable.ic_settings_filled,
-                label = stringResource(R.string.generic_setting),
-                onClick = onSettings
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            AstraRailItem(
-                selected = isTasksExpanded,
-                icon = R.drawable.ic_assignment_filled,
-                label = stringResource(R.string.main_task_menu),
-                onClick = onTasks,
-                showProgress = taskRunning
-            )
-            AstraRailItem(
-                selected = false,
-                icon = R.drawable.ic_folder_filled,
-                label = stringResource(R.string.main_files),
-                onClick = onFileManager
-            )
-        }
-    }
-}
 
 @Composable
 private fun AstraRailLogo(
@@ -476,13 +407,6 @@ private fun <E : TitledNavKey> ScreenHeader(
                 contentDescription = stringResource(R.string.generic_back)
             )
         }
-        IconButton(onClick = onHome) {
-            Icon(
-                modifier = Modifier.size(19.dp),
-                painter = painterResource(R.drawable.ic_home_filled),
-                contentDescription = stringResource(R.string.generic_main_menu)
-            )
-        }
 
         Crossfade(
             modifier = Modifier
@@ -579,6 +503,10 @@ private fun NavigationUI(
                         },
                         onOpenLink = {
                             eventViewModel.sendEvent(EventViewModel.Event.OpenLink(it))
+                        },
+                        onOpenVersionFiles = { version ->
+                            eventViewModel.sendEvent(EventViewModel.Event.OpenFileManager(
+                                rootPath = version.getGameHome(), currentPath = version.getGameDir().absolutePath))
                         },
                         startGuideOnce = { keys ->
                             eventViewModel.sendStartGuideOnce(keys)
@@ -864,6 +792,16 @@ private fun TaskItem(
                     }
                 }
             }
+        }
+    }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HorizonTasksSheet(tasks: List<Task>, expanded: Boolean, onDismiss: () -> Unit) {
+    if (expanded && tasks.isNotEmpty()) {
+        ModalBottomSheet(onDismissRequest = onDismiss, shape = StepShape(),
+            containerColor = MaterialTheme.colorScheme.surface) {
+            TaskMenu(tasks, true, Modifier.fillMaxWidth().fillMaxHeight(.75f), onDismiss)
         }
     }
 }

@@ -18,6 +18,17 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.assets.search
 
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import com.movtery.zalithlauncher.R
+import com.movtery.zalithlauncher.game.download.assets.platform.PlatformSearchData
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -288,6 +299,12 @@ fun SearchAssetsScreen(
         getModloaders(viewModel.searchPlatform)
     }
 
+    var preview by remember(viewModel.searchResult) { mutableStateOf<PlatformSearchData?>(null) }
+    val configuration = LocalConfiguration.current
+    val widePreview = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 640.dp && configuration.fontScale <= 1.15f
+    fun openProject(item: PlatformSearchData) {
+        swapToDownload(item.platform(), item.platformId(), item.platformIconUrl())
+    }
     BaseScreen(
         levels1 = listOf(
             Pair(NestedNavKey.Download::class.java, mainScreenKey)
@@ -295,6 +312,11 @@ fun SearchAssetsScreen(
         Triple(parentScreenKey, parentCurrentKey, false),
         Triple(screenKey, currentKey, false)
     ) { isVisible ->
+        Column {
+        var showFilters by remember { mutableStateOf(false) }
+        TextButton(onClick = { showFilters = !showFilters }) {
+            Text(stringResource(if (showFilters) R.string.horizon_hide_filters else R.string.horizon_filters))
+        }
         Row {
             val yOffset by swapAnimateDpAsState(targetValue = (-40).dp, swapIn = isVisible)
             ResultListLayout(
@@ -307,7 +329,12 @@ fun SearchAssetsScreen(
                 onReload = {
                     viewModel.search()
                 },
-                swapToDownload = swapToDownload,
+                swapToDownload = { platform, id, icon ->
+                    if (widePreview) {
+                        preview = (viewModel.searchResult as? SearchAssetsState.Success)?.page?.data
+                            ?.firstOrNull { it.first.platform() == platform && it.first.platformId() == id }?.first
+                    } else swapToDownload(platform, id, icon)
+                },
                 installedInfo = installedInfo,
                 onPreviousPage = { pageNumber ->
                     previousPage(
@@ -363,7 +390,7 @@ fun SearchAssetsScreen(
             )
             val searchedMcMods by viewModel.searchedMcMods.collectAsStateWithLifecycle()
             val searchedVersions by viewModel.searchedVersions.collectAsStateWithLifecycle()
-            SearchFilter(
+            if (showFilters) SearchFilter(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(3f)
@@ -414,6 +441,11 @@ fun SearchAssetsScreen(
                 },
                 extraFilter = extraFilter
             )
+            if (widePreview && !showFilters) {
+                HorizonProjectPreview(preview, onOpen = { openProject(it) },
+                    modifier = Modifier.weight(4f).fillMaxHeight().padding(12.dp))
+            }
+        }
         }
     }
 }

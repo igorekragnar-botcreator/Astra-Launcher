@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.ui.screens.content.download.assets.elements
 
+import com.movtery.zalithlauncher.ui.theme.StepShape
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.gestures.Orientation
@@ -40,7 +42,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -379,12 +380,14 @@ private fun DownloadDialog(
                             horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             FilledTonalButton(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                                 modifier = Modifier.weight(0.5f),
                                 onClick = onDismiss
                             ) {
                                 MarqueeText(text = stringResource(R.string.generic_cancel))
                             }
                             Button(
+        shape = com.movtery.zalithlauncher.ui.theme.StepShape(),
                                 modifier = Modifier.weight(0.5f),
                                 enabled = selectedVersions.isNotEmpty(),
                                 onClick = {
@@ -596,7 +599,7 @@ private fun AssetsUnavailableDependencyItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AssetsIcon(
-                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                    modifier = Modifier.clip(shape = StepShape()),
                     size = 48.dp,
                     iconUrl = null
                 )
@@ -671,7 +674,7 @@ private fun AssetsVersionDependencyItem(
                 modifier = Modifier.fillMaxHeight()
             ) {
                 AssetsIcon(
-                    modifier = Modifier.clip(shape = RoundedCornerShape(10.dp)),
+                    modifier = Modifier.clip(shape = StepShape()),
                     size = 48.dp,
                     iconUrl = iconUrl
                 )
