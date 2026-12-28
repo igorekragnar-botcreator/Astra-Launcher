@@ -124,11 +124,52 @@ class CurrentScreenshotsTest {
         compose.mainClock.advanceTimeBy(3000)
         compose.waitUntil(10_000, ready)
         compose.waitForIdle()
+        saveCapture(name)
+    }
+
+    private fun saveCapture(name: String) {
         val directory = File("build/screenshots/current").apply { mkdirs() }
         val image = compose.onRoot().captureToImage().asAndroidBitmap()
         check(image.width > 0 && image.height > 0) { "Empty Compose capture" }
         File(directory, "$name.png").outputStream().use {
             check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w960dp-h720dp-land-xxhdpi")
+    fun renderers() {
+        // JVM fixture: native code is not loaded; only the installed-library marker is needed.
+        val library = File(GlobalContext.applicationInfo.nativeLibraryDir, "libltw.so")
+        library.writeBytes(byteArrayOf())
+        Renderers.init(reset = true)
+        try {
+            val items = Renderers.getRenderers()
+            val defaultId = items.first().getUniqueIdentifier()
+            capture("renderers-collapsed") {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = androidx.compose.ui.Alignment.TopCenter) {
+                    com.movtery.zalithlauncher.ui.screens.content.settings.layouts.ListSettingsCard(
+                        modifier = Modifier.width(600.dp),
+                        items = items,
+                        currentId = defaultId,
+                        defaultId = defaultId,
+                        title = "Renderer",
+                        position = com.movtery.zalithlauncher.ui.screens.content.settings.layouts.CardPosition.Single,
+                        getItemId = { it.getUniqueIdentifier() },
+                        getItemText = { it.getRendererName() },
+                        getItemSummary = {
+                            com.movtery.zalithlauncher.ui.screens.content.settings.RendererSummaryLayout(it)
+                        }
+                    )
+                }
+            }
+            compose.onNodeWithText("Renderer").performClick()
+            compose.mainClock.advanceTimeBy(3000)
+            compose.waitForIdle()
+            compose.onNodeWithText(items.last().getRendererName()).assertExists()
+            saveCapture("renderers")
+        } finally {
+            library.delete()
+            Renderers.init(reset = true)
         }
     }
 

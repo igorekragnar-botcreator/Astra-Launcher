@@ -81,4 +81,7 @@ interface RendererInterface {
      * 获取EGL名称
      */
     fun getRendererEGL(): String? = null
+
+    /** Whether the launch environment should apply the shared Mesa overrides. */
+    fun usesMesaEnvironment(): Boolean = true
 }

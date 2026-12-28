@@ -34,4 +34,6 @@ object GL4ESRenderer : RendererInterface {
     override fun getDlopenLibrary(): Lazy<List<String>> = lazy { emptyList() }
 
     override fun getRendererLibrary(): String = "libgl4es_114.so"
+
+    override fun usesMesaEnvironment(): Boolean = false
 }

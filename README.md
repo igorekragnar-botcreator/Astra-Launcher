@@ -26,11 +26,15 @@ Downloads: **[Releases](https://github.com/igorekragnar-botcreator/Astra-Launche
 
 ## Features
 
-- Java Edition from 1.7 up to the current drop, MC 26.3 included (Java 25 runtime bundled)
+- Java Edition installation and bundled Java 8/17/21/25 runtimes; actual game
+  compatibility depends on the selected renderer, GPU and Minecraft version
 - Offline accounts first: the login menu opens on offline login; Microsoft and
   authlib-injector accounts still work
 - Version install from the official Mojang manifest, with parallel download and
   SHA1 verification
+- Optional **LTW** core-profile GL-to-GLES wrapper from MojoLauncher (experimental,
+  Minecraft 1.17–26.2 selection range, all four Android ABIs); existing defaults
+  and controls are unchanged
 - Renderer options (gl4es, ANGLE, Zink, VirGL) from the upstream plugin ecosystem,
   plus **AstraGL** (experimental): the launcher's own Mesa build, Zink over Vulkan
   presented through OSMesa, built for `arm64-v8a`, `armeabi-v7a` and `x86_64`
@@ -59,6 +63,25 @@ First run on the device:
 3. Download: Game, pick a version, install.
 4. Home: pick the version card, Launch.
 
+### Renderers and SDL3
+
+On the Horizon (`feat/horizon-ui`) development branch, LTW is an **opt-in**
+renderer: Settings → Renderer → **LTW (experimental)**. It is shown only when
+its native library is installed. It uses the system GLES driver and keeps its
+upstream GL 3.3 default; it does not enable fixed-function Minecraft versions
+or certify a GPU/Android combination.
+
+SDL3 is already bundled. This update **does not replace it with MojoSDL** or
+update Turnip/Freedreno/Zink. Mojo's current Mesa packages and SDL/input JNI
+contracts need a separate native integration; blindly swapping libraries can
+break rendering, touch input or the keyboard. In particular, **Adreno 8xx and
+Minecraft 26.3 are not newly verified by this change**.
+
+See [the Mojo compatibility review](docs/MOJO_RENDERING.md) for the exact
+boundary and device-test checklist, and [LTW provenance and rebuild instructions](third_party/ltw/README.md)
+for the pinned upstream artifact, complete corresponding source and LGPL notices.
+No release or auto-update metadata is changed by this work.
+
 ### What has been verified
 
 The x86_64 build was installed on an Android 16 emulator (Pixel 6 profile,
@@ -66,16 +89,16 @@ The x86_64 build was installed on an Android 16 emulator (Pixel 6 profile,
 
 - 26.1.1 installed (533 MB, 5201 files) through the Rust engine, offline
   account created, world generated, and the game reached the in-game HUD.
-- 26.3 starts but cannot create a graphics backend there: the emulator only
-  offers Vulkan 1.2 without `VK_KHR_dynamic_rendering`, `push_descriptor`,
-  `synchronization2` and `VK_EXT_vertex_attribute_divisor`, and the OpenGL path
-  fails with a `glGetError` mismatch. This is an emulator limitation, not a
-  launcher one: 26.2+ needs Vulkan 1.3, which phones and tablets have.
-- Frame rate on that emulator is 38-49 in menus and 8-12 in a generated world,
-  because every GL call is translated twice (desktop GL to GLES, then through
-  virtio-gpu). A real device renders GLES directly and is far faster.
+- 26.3 failed to create a graphics backend in that historical emulator run:
+  Vulkan reported missing features and the OpenGL path hit a `glGetError`
+  mismatch. The cause was not isolated sufficiently to certify newer versions
+  or rule out launcher/bridge issues.
+- The previously recorded emulator frame rate was 38–49 in menus and 8–12
+  in a generated world. Those numbers do not benchmark LTW or predict phone FPS.
 
-So: on an emulator use 26.1 or older, or a device with Vulkan 1.3 for 26.2+.
+These are earlier project observations, not a new device test of this PR.
+Neither a Vulkan version number alone nor a recent phone guarantees that a
+particular driver/game/mod combination will work.
 
 
 ### World backups
@@ -228,3 +251,9 @@ Engine boundary: the launch engine (`engine-rs/`, `cli/`) is first-party work in
 this repository. The Android runtime core (bionic JRE builds, patched LWJGL,
 GL renderers, input bridge) is upstream GPL code, kept with its lineage intact.
 See [PROVENANCE.md](PROVENANCE.md) for the line between the two.
+
+
+LTW is separately licensed under LGPL-3.0 by artDev, SerpentSpirale, CADIndie
+and contributors; its dependency notices are preserved in the
+[complete source archive](third_party/ltw/source.tar.gz).
+See [LTW licensing / replacement instructions](third_party/ltw/README.md).
