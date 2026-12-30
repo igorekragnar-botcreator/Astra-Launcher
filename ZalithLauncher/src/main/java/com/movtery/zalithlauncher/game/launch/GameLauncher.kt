@@ -18,6 +18,9 @@
 
 package com.movtery.zalithlauncher.game.launch
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 import android.app.Activity
 import android.os.Build
 import android.os.Parcelable
@@ -43,6 +46,8 @@ import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.Plugin
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
 import com.movtery.zalithlauncher.game.plugin.renderer.RendererPluginManager
+import com.movtery.zalithlauncher.game.renderer.ConfigurableRenderer
+import com.movtery.zalithlauncher.game.renderer.config.*
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.support.touch_controller.ControllerProxy
 import com.movtery.zalithlauncher.game.version.installed.Version
@@ -98,6 +103,7 @@ class GameLauncher(
     private lateinit var gameManifest: GameManifest
     private var gameJson: String = ""
     private var jnaDir: File? = null
+    private var configuredRendererEnv: Map<String, String>? = null
     private val offlineServer = OfflineYggdrasilServer(0)
 
     private val launchConfig = config
@@ -127,6 +133,22 @@ class GameLauncher(
         check(Renderers.isCurrentRendererValid()) {
             "No compatible renderer is installed for this Minecraft version."
         }
+        configuredRendererEnv = withContext(Dispatchers.IO) {
+            val renderer = Renderers.getCurrentRenderer()
+            if (renderer is ConfigurableRenderer) {
+                val rendererId = renderer.getUniqueIdentifier()
+                GlobalRendererConfigStore.migrateLegacy(rendererId, renderer.legacyConfigKeys)
+                GlobalRendererConfigStore.removeStaleEntries(rendererId, renderer.configSpec)
+                val versionStore = if (version.getVersionConfig().renderer == rendererId) {
+                    VersionRendererConfigStore(version.getVersionPath(), Renderers.getLegacyRendererIds())
+                        .apply { removeStaleEntries(rendererId, renderer.configSpec) }
+                } else null
+                val config = resolveRendererConfig(rendererId, renderer.configSpec, versionStore)
+                renderer.getConfiguredEnv(config)
+            } else null
+        }
+
+
 
         val manifest = GSON.fromJson(File(version.getVersionPath(), "${version.getVersionName()}.json").readText(), GameManifest::class.java)
         val clientJar = manifest.inheritsFrom?.let { inheritsFrom ->
@@ -217,7 +239,7 @@ class GameLauncher(
             }
         }
         if (Renderers.isCurrentRendererValid()) {
-            setRendererEnv(envMap)
+            setRendererEnv(envMap, configuredRendererEnv)
         }
         envMap["ASTRA_VERSION_CODE"] = BuildConfig.VERSION_CODE.toString()
         // Kept for compatibility with mods/scripts that still read the old variable name.
@@ -440,7 +462,7 @@ private fun checkAndUsedJSPH(envMap: MutableMap<String, String>, runtime: Runtim
     }
 }
 
-private fun setRendererEnv(envMap: MutableMap<String, String>) {
+private fun setRendererEnv(envMap: MutableMap<String, String>, configuredRendererEnv: Map<String, String>?) {
     val renderer = Renderers.getCurrentRenderer()
     val rendererId = renderer.getRendererId()
 
@@ -455,7 +477,9 @@ private fun setRendererEnv(envMap: MutableMap<String, String>) {
         envMap["LIBGL_NORMALIZE"] = "1"
     }
 
-    envMap += renderer.getRendererEnv().value
+    envMap += if (renderer is ConfigurableRenderer) {
+        checkNotNull(configuredRendererEnv) { "Renderer configuration has not been prepared" }
+    } else renderer.getRendererEnv().value
 
     renderer.getRendererEGL()?.let { eglName ->
         envMap["POJAVEXEC_EGL"] = eglName
@@ -466,7 +490,11 @@ private fun setRendererEnv(envMap: MutableMap<String, String>) {
         } else {
             PathManager.DIR_NATIVE_LIB
         }
-        envMap["SDL_EGL_LIBRARY"] = "$nativeLibPath/$eglName"
+        envMap["SDL_EGL_LIBRARY"] = when {
+            eglName.startsWith("/") -> eglName
+            eglName == "libEGL.so" -> eglName
+            else -> "$nativeLibPath/$eglName"
+        }
     }
 
     envMap["POJAV_RENDERER"] = rendererId

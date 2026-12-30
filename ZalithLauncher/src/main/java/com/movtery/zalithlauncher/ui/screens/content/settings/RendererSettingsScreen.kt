@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.plugin.driver.Driver
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
+import com.movtery.zalithlauncher.game.renderer.ConfigurableRenderer
 import com.movtery.zalithlauncher.game.plugin.renderer_v2.RendererV2Data
 import com.movtery.zalithlauncher.game.renderer.RendererInterface
 import com.movtery.zalithlauncher.game.renderer.Renderers
@@ -112,6 +113,8 @@ fun RendererSettingsScreen(
                         .offset { IntOffset(x = 0, y = yOffset.roundToPx()) }
                 ) {
                     val currentRendererId = AllSettings.renderer.state
+                    val configurableRenderer = Renderers.getRenderers()
+                        .find { it.getUniqueIdentifier() == currentRendererId } as? ConfigurableRenderer
                     val v2PluginEnvUnits = remember(currentRendererId) {
                         Renderers.getRenderers()
                             .filterIsInstance<RendererV2Data>()
@@ -134,7 +137,7 @@ fun RendererSettingsScreen(
                         },
                         trailingIcon = {
                             //选中新一代渲染器插件且存在可配置项时，提供配置入口
-                            if (v2PluginEnvUnits != null) {
+                            if (v2PluginEnvUnits != null || configurableRenderer != null) {
                                 IconButton(
                                     onClick = { showV2ConfigDialog = true }
                                 ) {
@@ -164,6 +167,13 @@ fun RendererSettingsScreen(
                             }
                         }
                     )
+
+                    if (showV2ConfigDialog && configurableRenderer != null) {
+                        RendererConfigDialog(
+                            renderer = configurableRenderer,
+                            onDismissRequest = { showV2ConfigDialog = false }
+                        )
+                    }
 
                     //新一代渲染器插件的环境变量配置对话框
                     if (showV2ConfigDialog && v2PluginEnvUnits != null) {
