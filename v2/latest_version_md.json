@@ -9,13 +9,13 @@
       "file_name": "Astra-1.7-arm64-v8a.apk",
       "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-arm64-v8a.apk",
       "arch": "arm64",
-      "size": 187023224
+      "size": 186846903
     },
     {
       "file_name": "Astra-1.7-x86_64.apk",
       "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-x86_64.apk",
       "arch": "x86_64",
-      "size": 193093292
+      "size": 192921067
     }
   ],
   "default_body": {
