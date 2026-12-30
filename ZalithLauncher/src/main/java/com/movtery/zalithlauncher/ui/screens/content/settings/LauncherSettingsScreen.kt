@@ -99,6 +99,7 @@ import com.movtery.zalithlauncher.ui.components.rememberDialogMaxHeight
 import com.movtery.zalithlauncher.ui.components.toColorOrNull
 import com.movtery.zalithlauncher.ui.components.toHex
 import com.movtery.zalithlauncher.ui.components.verticalScrollWithBar
+import com.movtery.zalithlauncher.ui.screens.main.LauncherOrientationSetting
 import com.movtery.zalithlauncher.ui.screens.NestedNavKey
 import com.movtery.zalithlauncher.ui.screens.NormalNavKey
 import com.movtery.zalithlauncher.ui.screens.TitledNavKey
@@ -215,6 +216,8 @@ fun LauncherSettingsScreen(
                             applyLanguage(it)
                         }
                     )
+
+                    LauncherOrientationSetting()
 
                     SwitchSettingsCard(
                         modifier = Modifier.fillMaxWidth(),

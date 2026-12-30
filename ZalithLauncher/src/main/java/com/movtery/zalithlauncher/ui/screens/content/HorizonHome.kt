@@ -123,8 +123,9 @@ fun LauncherScreen(
     val version = selected?.takeIf { it in versions } ?: current ?: versions.firstOrNull()
     fun allVersions() { backStackViewModel.mainScreen.navigateTo(NormalNavKey.VersionsManager) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val inset=36.dp
-        val sliceCount=when { maxWidth >= 1000.dp -> 5; maxWidth < 720.dp -> 2; else -> 3 }
+        val narrow = maxWidth < 480.dp
+        val inset=if (narrow) 20.dp else 36.dp
+        val sliceCount=when { narrow -> 0; maxWidth >= 1000.dp -> 5; maxWidth < 720.dp -> 2; else -> 3 }
         val compact = maxWidth < 720.dp || LocalDensity.current.fontScale > 1.15f
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.weight(1f).fillMaxWidth().pointerInput(ordered, version) {
@@ -177,7 +178,7 @@ fun LauncherScreen(
                             }
                         }
                     }
-                    TextButton(onClick={allVersions()},modifier=Modifier.guideNode(key = GuideKeys.Main.Step.VersionList).width(if (LocalDensity.current.fontScale > 1.15f) 120.dp else 96.dp).fillMaxHeight()) {
+                    if (!narrow) TextButton(onClick={allVersions()},modifier=Modifier.guideNode(key = GuideKeys.Main.Step.VersionList).width(if (LocalDensity.current.fontScale > 1.15f) 120.dp else 96.dp).fillMaxHeight()) {
                         Text("+\n" + stringResource(R.string.horizon_all_versions),style=MaterialTheme.typography.titleMedium)
                     }
                 }
@@ -230,7 +231,21 @@ fun HorizonBottomBar(
         val playWidth = if (LocalDensity.current.fontScale > 1.15f) 216.dp else if (compact) 168.dp else if (selected==0) 216.dp else 176.dp
         val showUtilityMenu = maxWidth < 1000.dp
         val moreLabel = stringResource(R.string.generic_more)
-        Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(horizontal=36.dp),
+        val narrow = maxWidth < 480.dp
+        val playButton: @Composable (Modifier) -> Unit = { playModifier ->
+            Button(onClick=onPlay,enabled=installed.isNotEmpty() && !isLaunching,shape=StepShape(),
+                modifier=playModifier
+                    .heightIn(min=60.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=palette.primaryContainer,
+                    contentColor=palette.onPrimaryContainer)) {
+                if(isLaunching) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)
+                Text(stringResource(if(isLaunching) R.string.horizon_launch_busy else R.string.horizon_play),
+                    style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+        }
+        Column {
+        if (narrow) playButton(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp))
+        Row(Modifier.fillMaxWidth().heightIn(min=64.dp).padding(horizontal=if (narrow) 12.dp else 36.dp),
             verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
             listOf(R.string.horizon_nav_home, R.string.horizon_nav_catalog,
@@ -271,15 +286,8 @@ fun HorizonBottomBar(
                 TextButton(onClick=onFiles) { Text(stringResource(R.string.horizon_files)) }
                 TextButton(onClick=onTasks) { Text(stringResource(R.string.horizon_tasks)) }
             }
-            Button(onClick=onPlay,enabled=installed.isNotEmpty() && !isLaunching,shape=StepShape(),
-                modifier=Modifier.width(playWidth)
-                    .heightIn(min=60.dp),
-                colors=ButtonDefaults.buttonColors(containerColor=palette.primaryContainer,
-                    contentColor=palette.onPrimaryContainer)) {
-                if(isLaunching) CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)
-                Text(stringResource(if(isLaunching) R.string.horizon_launch_busy else R.string.horizon_play),
-                    style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
-            }
+            if (!narrow) playButton(Modifier.width(playWidth))
+        }
         }
     }
 }

@@ -58,9 +58,9 @@ an Android 8.0+ (API 26) device and allow install-from-unknown-sources.
 
 First run on the device:
 
-1. The launcher unpacks its bundled Java runtimes (one-time).
+1. Choose landscape or portrait for the launcher menu. Minecraft itself always stays landscape. Change the menu orientation later in Settings → Launcher.
 2. Add an offline account: Accounts, then pick Offline, and type a name.
-3. Download: Game, pick a version, install.
+3. Download: Game, pick a version, install. Bundled Java runtimes and game components are prepared here on first install (and updated here when needed), not at app startup.
 4. Home: pick the version card, Launch.
 
 ### Renderers and SDL3
