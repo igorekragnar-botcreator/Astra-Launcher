@@ -32,6 +32,9 @@ Downloads: **[Releases](https://github.com/igorekragnar-botcreator/Astra-Launche
   authlib-injector accounts still work
 - Version install from the official Mojang manifest, with parallel download and
   SHA1 verification
+- Built-in **MobileGlues** (OpenGL 4.0, no launcher-side maximum Minecraft version
+  cap) and **SimpleFPEWrapper** (OpenGL 2.1 / 3.2+ compatibility) renderers from
+  ZalithLauncher 2, with global and per-version configuration
 - Optional **LTW** core-profile GL-to-GLES wrapper from MojoLauncher (experimental,
   Minecraft 1.17–26.2 selection range, all four Android ABIs); existing defaults
   and controls are unchanged
@@ -65,8 +68,7 @@ First run on the device:
 
 ### Renderers and SDL3
 
-On the Horizon (`feat/horizon-ui`) development branch, LTW is an **opt-in**
-renderer: Settings → Renderer → **LTW (experimental)**. It is shown only when
+LTW is an **opt-in** renderer: Settings → Renderer → **LTW (experimental)**. It is shown only when
 its native library is installed. It uses the system GLES driver and keeps its
 upstream GL 3.3 default; it does not enable fixed-function Minecraft versions
 or certify a GPU/Android combination.
