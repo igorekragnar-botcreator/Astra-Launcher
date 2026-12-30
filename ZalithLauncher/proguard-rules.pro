@@ -59,3 +59,7 @@
 
 # SoraEditor language-textmate
 -keep class org.jcodings.** { *; }
+
+# go-core JNI bridge (libastra_core.so): symbols are looked up by name
+-keep class com.movtery.zalithlauncher.core.NativeCore { *; }
+-keep interface com.movtery.zalithlauncher.core.NativeCore$CoreCallback { *; }

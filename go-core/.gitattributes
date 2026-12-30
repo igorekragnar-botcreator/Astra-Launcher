@@ -1,0 +1,2 @@
+# Keep shell scripts LF even on Windows checkouts with core.autocrlf=true
+*.sh text eol=lf

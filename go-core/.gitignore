@@ -1,0 +1,6 @@
+# Build output (libastra_core.so / .h) is produced locally and by CI
+dist/
+
+# Go tooling
+*.test
+*.out
