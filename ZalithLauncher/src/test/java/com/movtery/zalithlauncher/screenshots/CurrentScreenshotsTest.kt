@@ -8,6 +8,7 @@ package com.movtery.zalithlauncher.screenshots
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasTestTag
@@ -95,6 +96,7 @@ class CurrentScreenshotsTest {
     private lateinit var activity: ActivityController<ComponentActivity>
 
     @Before fun prepare() {
+        EmptyScreenshotMmkv.clear()
         GlobalContext = RuntimeEnvironment.getApplication()
         GlobalContext.applicationInfo.nativeLibraryDir =
             File(GlobalContext.filesDir, "native-libs").apply { mkdirs() }.absolutePath
@@ -137,6 +139,33 @@ class CurrentScreenshotsTest {
         }
     }
 
+
+    @Test @Config(qualifiers = "en-rUS-w960dp-h720dp-land-xxhdpi")
+    fun mobileGluesConfig() {
+        activity.get().setContent {
+            ZalithLauncherTheme(darkTheme = true, dynamicColor = false) {
+                com.movtery.zalithlauncher.ui.screens.content.settings.RendererConfigDialog(
+                    renderer = com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer,
+                    onDismissRequest = {}
+                )
+            }
+        }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Launch Session Reporting").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Launch Session Reporting").performClick()
+        compose.waitForIdle()
+        val id = com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer.getUniqueIdentifier()
+        org.junit.Assert.assertEquals(
+            com.movtery.zalithlauncher.game.renderer.config.ConfigScalar.BooleanValue(false),
+            com.movtery.zalithlauncher.game.renderer.config.GlobalRendererConfigStore.getValue(id, "MG_COUNT_LAUNCH")
+        )
+        val directory = File("build/screenshots/current").apply { mkdirs() }
+        val image = compose.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        File(directory, "mobileglues-config.png").outputStream().use {
+            check(image.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
 
     @Test @Config(qualifiers = "en-rUS-w960dp-h720dp-land-xxhdpi")
     fun renderers() {
@@ -394,13 +423,35 @@ class CurrentScreenshotsTest {
     }
 }
 
-/** No native MMKV library is loaded; only the read-only empty-store seam is replaced. */
+/** Memory-backed Android preferences seam: production Compose/config logic stays unchanged. */
 @Implements(value = MMKV::class, isInAndroidSdk = false)
 class EmptyScreenshotMmkv {
+    @org.robolectric.annotation.RealObject lateinit var real: MMKV
+    private var namespace: String = ""
+    private val values get() = stores.getOrPut(namespace) { mutableMapOf() }
     companion object {
+        private val stores = mutableMapOf<String, MutableMap<String, Any>>()
+        fun clear() = stores.clear()
         @JvmStatic @Implementation
-        fun mmkvWithID(id: String): MMKV = Shadow.newInstanceOf(MMKV::class.java)
+        fun mmkvWithID(id: String): MMKV = mmkvWithID(id, 0)
+        @JvmStatic @Implementation
+        fun mmkvWithID(id: String, mode: Int): MMKV = Shadow.newInstanceOf(MMKV::class.java).also {
+            Shadow.extract<EmptyScreenshotMmkv>(it).namespace = id
+        }
     }
-    @Implementation
-    fun decodeString(key: String, defaultValue: String?): String? = defaultValue
+    @Implementation fun decodeString(key: String, defaultValue: String?): String? = getString(key, defaultValue)
+    @Implementation fun getString(key: String, defaultValue: String?): String? = values[key] as? String ?: defaultValue
+    @Implementation fun getBoolean(key: String, defaultValue: Boolean): Boolean = values[key] as? Boolean ?: defaultValue
+    @Implementation fun containsKey(key: String): Boolean = values.containsKey(key)
+    @Implementation fun allKeys(): Array<String> = values.keys.toTypedArray()
+    @Implementation fun putString(key: String, value: String?): android.content.SharedPreferences.Editor {
+        if (value == null) values.remove(key) else values[key] = value
+        return real
+    }
+    @Implementation fun putBoolean(key: String, value: Boolean): android.content.SharedPreferences.Editor {
+        values[key] = value
+        return real
+    }
+    @Implementation fun remove(key: String): android.content.SharedPreferences.Editor { values.remove(key); return real }
+    @Implementation fun apply() {}
 }

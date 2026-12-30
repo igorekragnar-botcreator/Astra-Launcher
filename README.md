@@ -257,3 +257,7 @@ LTW is separately licensed under LGPL-3.0 by artDev, SerpentSpirale, CADIndie
 and contributors; its dependency notices are preserved in the
 [complete source archive](third_party/ltw/source.tar.gz).
 See [LTW licensing / replacement instructions](third_party/ltw/README.md).
+
+### Built-in renderer update
+
+MobileGlues and SimpleFPEWrapper are bundled from ZalithLauncher2, with global and per-version configuration. They have no launcher-side maximum Minecraft version; native GPU compatibility still needs device testing. See [renderer compatibility and binary provenance](docs/BUILTIN_RENDERERS.md).

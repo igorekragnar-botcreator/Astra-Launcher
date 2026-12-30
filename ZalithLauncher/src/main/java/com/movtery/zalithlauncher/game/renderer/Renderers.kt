@@ -18,6 +18,8 @@
 
 package com.movtery.zalithlauncher.game.renderer
 
+import com.movtery.zalithlauncher.game.renderer.renderers.MobileGluesRenderer
+import com.movtery.zalithlauncher.game.renderer.renderers.SimpleFPEWrapperRenderer
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.game.renderer.renderers.FreedrenoRenderer
 import com.movtery.zalithlauncher.game.renderer.renderers.GL4ESRenderer
@@ -52,6 +54,8 @@ object Renderers {
         addRenderers(
             NGGL4ESRenderer,
             GL4ESRenderer,
+            MobileGluesRenderer,
+            SimpleFPEWrapperRenderer,
             KopperZinkRenderer,
             VirGLRenderer,
             FreedrenoRenderer,
@@ -71,6 +75,13 @@ object Renderers {
      * 获取当前的渲染器列表
      */
     fun getRenderers(): List<RendererInterface> = renderers
+
+    /** Legacy configuration names for the built-in configuration store. */
+    fun getLegacyRendererIds(): Map<String, String> = buildMap {
+        renderers.filterIsInstance<ConfigurableRenderer>().forEach { renderer ->
+            renderer.legacyConfigKeys.forEach { put(it, renderer.getUniqueIdentifier()) }
+        }
+    }
 
     /**
      * 加入一些渲染器

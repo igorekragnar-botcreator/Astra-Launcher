@@ -25,6 +25,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
+import java.io.File
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +48,8 @@ import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.game.control.ControlManager
 import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.driver.DriverPluginManager
+import com.movtery.zalithlauncher.game.renderer.ConfigurableRenderer
+import com.movtery.zalithlauncher.ui.screens.content.settings.RendererConfigDialog
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.support.touch_controller.VibrationHandler
 import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
@@ -119,6 +125,7 @@ fun VersionConfigScreen(
                         .fillMaxWidth()
                         .offset { IntOffset(x = 0, y = yOffset.roundToPx()) },
                     config = config,
+                    versionFolder = version.getVersionPath(),
                     submitError = submitError
                 )
             }
@@ -153,6 +160,7 @@ fun VersionConfigScreen(
 @Composable
 private fun VersionConfigs(
     config: VersionConfig,
+    versionFolder: File,
     submitError: (ErrorViewModel.ThrowableMessage) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -195,6 +203,15 @@ private fun VersionConfigs(
         )
 
         val renderers = Renderers.getRenderers()
+        val configurableRenderer = renderers.find { it.getUniqueIdentifier() == config.renderer } as? ConfigurableRenderer
+        var showRendererConfig by remember { mutableStateOf(false) }
+        if (showRendererConfig && configurableRenderer != null) {
+            RendererConfigDialog(
+                renderer = configurableRenderer,
+                versionFolder = versionFolder,
+                onDismissRequest = { showRendererConfig = false }
+            )
+        }
         val renderersIdList = getIDList(renderers) { IDItem(it.getUniqueIdentifier(), it.getRendererName()) }
         ListSettingsCard(
             modifier = Modifier.fillMaxWidth(),
@@ -203,6 +220,16 @@ private fun VersionConfigs(
             currentId = config.renderer,
             defaultId = "",
             title = stringResource(R.string.versions_config_renderer),
+            trailingIcon = {
+                if (configurableRenderer != null) {
+                    IconButton(onClick = { showRendererConfig = true }) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_settings_filled),
+                            contentDescription = stringResource(R.string.settings_renderer_config_title)
+                        )
+                    }
+                }
+            },
             getItemText = { it.title },
             getItemId = { it.id },
             getItemSummary = { item ->
