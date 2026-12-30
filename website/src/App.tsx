@@ -17,7 +17,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 const REPO = "https://github.com/igorekragnar-botcreator/Astra-Launcher";
 const RELEASES = `${REPO}/releases`;
-const VERSION = "1.5";
+const VERSION = "1.7.6";
 const TAG = `v${VERSION}`;
 const ASSET = (name: string) => `${RELEASES}/download/${TAG}/${name}`;
 const CLONE = `git clone ${REPO}.git`;
@@ -636,15 +636,15 @@ function App() {
                 <IconDownload size={24} className="text-accent/60" />
                 <h3 className="mt-5 text-xl font-semibold">Android</h3>
                 <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-400">
-                  Two APKs, arm64-v8a and x86_64, with the Java 25 runtime inside. Sideload one:
-                  allow install-from-unknown-sources, done.
+                  Universal APK (arm64-v8a, armeabi-v7a, x86, x86_64) with the Java 25 runtime inside.
+                  Sideload once: allow install-from-unknown-sources, done.
                 </p>
                 <div className="mt-6 flex flex-wrap gap-3">
                   <a
-                    href={ASSET(`Astra-${VERSION}-arm64-v8a.apk`)}
+                    href={ASSET(`Astra-${VERSION}.apk`)}
                     className="inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-all active:scale-[0.98] hover:brightness-110"
                   >
-                    Get the APK
+                    Get Astra {VERSION} APK
                   </a>
                   <a
                     href={RELEASES}
@@ -654,15 +654,9 @@ function App() {
                   >
                     All downloads
                   </a>
-                  <a
-                    href={ASSET(`Astra-${VERSION}-x86_64.apk`)}
-                    className="inline-flex items-center gap-2 rounded-lg border border-white/[0.08] px-5 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
-                  >
-                    x86_64 (emulators)
-                  </a>
                 </div>
                 <p className="mt-4 font-mono text-[10px] text-zinc-600">
-                  arm64-v8a and x86_64 · Android 8.0+ · Java 25 runtime included
+                  Universal APK · Android 8.0+ · Java 25 runtime included
                 </p>
               </div>
             </Reveal>
@@ -821,7 +815,7 @@ function App() {
         <div className="border-t border-white/[0.04]">
           <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-5 font-mono text-[11px] text-zinc-700">
             <span>Not affiliated with Mojang Studios or Microsoft.</span>
-            <span>v1.5 · 2026</span>
+            <span>v{VERSION} · 2026</span>
           </div>
         </div>
       </footer>
