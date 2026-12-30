@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.download.jvm_server
 
 import android.content.Intent
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.coroutine.TaskLogOutput
@@ -167,6 +168,7 @@ suspend fun startJvmServiceAndWaitExit(
     postProgress: NoticeProgress? = null,
     logOutput: TaskLogOutput? = null,
 ): Int = withContext(Dispatchers.IO) {
+    RuntimePreparation.ensure(GlobalContext)
     val doneSignal = CompletableDeferred<Unit>()
 
     val tailerJob = logOutput?.let {

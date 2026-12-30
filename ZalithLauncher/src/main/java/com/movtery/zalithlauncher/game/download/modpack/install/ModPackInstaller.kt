@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.download.modpack.install
 
 import android.content.Context
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskFlowExecutor
@@ -139,6 +140,10 @@ class ModPackInstaller(
 
         listOf(
             buildPhase {
+                addTask(
+                    title = androidText(R.string.unpack_screen_launcher),
+                    task = RuntimePreparation.task(context)
+                )
                 //清除上一次安装的缓存（如果有的话，可能会影响这次的安装结果）
                 addTask(
                     id = "Download.ModPack.ClearTemp",

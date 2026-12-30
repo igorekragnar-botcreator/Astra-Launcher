@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.launch
 
 import android.content.Context
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskFlowExecutor
@@ -180,6 +181,10 @@ class GameLaunchFlow(scope: CoroutineScope) {
         }
 
         return buildPhase {
+            addTask(
+                title = androidText(R.string.unpack_screen_launcher),
+                task = RuntimePreparation.task(context)
+            )
             if (hasNetwork && !skipAccountRefresh && AccountsManager.isLaunchCheckNeeded(account)) {
                 //账号管理页正在刷新该账号时，直接使用现有凭据启动
                 addTask(

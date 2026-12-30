@@ -25,6 +25,7 @@ import android.widget.Toast
 import androidx.annotation.Keep
 import androidx.compose.ui.unit.IntSize
 import com.movtery.zalithlauncher.BuildConfig
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.ZLApplication
 import com.movtery.zalithlauncher.bridge.LoggerBridge.appendInfo
@@ -117,6 +118,7 @@ class GameLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
+        RuntimePreparation.ensure(activity)
         // A prior screen/launch may have left a valid but incompatible selection cached.
         // Always resolve against this launch's Minecraft version before loading native code.
         Renderers.setCurrentRenderer(

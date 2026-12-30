@@ -23,6 +23,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.compose.ui.unit.IntSize
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.bridge.LoggerBridge
 import com.movtery.zalithlauncher.game.multirt.Runtime
@@ -62,6 +63,7 @@ open class JvmLauncher(
     }
 
     override suspend fun launch(screenSize: IntSize): Int {
+        RuntimePreparation.ensure(context)
         generateLauncherProfiles(jvmLaunchInfo.userHome)
         initLwjglComponent(context, 0)
         val (runtime, argList) = getStartupNeeded(screenSize)
