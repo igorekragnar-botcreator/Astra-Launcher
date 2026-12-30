@@ -89,7 +89,6 @@ import com.movtery.zalithlauncher.game.launch.handler.AbstractHandler
 import com.movtery.zalithlauncher.game.launch.handler.GameHandler
 import com.movtery.zalithlauncher.game.launch.handler.HandlerType
 import com.movtery.zalithlauncher.game.launch.handler.JVMHandler
-import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.plugin.PluginLoader
 import com.movtery.zalithlauncher.game.renderer.Renderers
 import com.movtery.zalithlauncher.game.sdl.SdlBridge
@@ -953,11 +952,7 @@ fun runJar(
     jreName: String? = null,
     customArgs: String? = null
 ) {
-    RuntimesManager.getExactJreName(8) ?: run {
-        Toast.makeText(context, R.string.multirt_no_java_8, Toast.LENGTH_SHORT).show()
-        return
-    }
-
+    // Bundled Java may not exist yet. JvmLauncher prepares it before resolving the runtime.
     val jvmArgsPrefix = customArgs?.let { "$it " } ?: ""
     val jvmArgs = "$jvmArgsPrefix-jar ${jarFile.absolutePath}"
 

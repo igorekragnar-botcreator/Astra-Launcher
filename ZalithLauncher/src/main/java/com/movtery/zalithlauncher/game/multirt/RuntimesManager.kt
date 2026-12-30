@@ -29,6 +29,7 @@ import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.math.findNearestPositive
 import com.movtery.zalithlauncher.utils.string.compareVersion
 import com.movtery.zalithlauncher.utils.string.extractUntilCharacter
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -200,6 +201,8 @@ object RuntimesManager {
 
             unpack200(PathManager.DIR_NATIVE_LIB, dest.absolutePath)
 
+            postPrepare(forceReload(name))
+            currentCoroutineContext().ensureActive()
             val versionFile = File(dest, "version")
             versionFile.writeText(binPackVersion)
 

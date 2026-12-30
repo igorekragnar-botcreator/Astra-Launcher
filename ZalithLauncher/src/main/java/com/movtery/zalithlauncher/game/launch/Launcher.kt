@@ -30,7 +30,7 @@ import com.movtery.zalithlauncher.bridge.LoggerBridge
 import com.movtery.zalithlauncher.bridge.ZLBridge
 import com.movtery.zalithlauncher.bridge.ZLNativeInvoker
 import com.movtery.zalithlauncher.components.Components
-import com.movtery.zalithlauncher.components.UnpackComponentsTask
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.context.GlobalContext
 import com.movtery.zalithlauncher.engine.RustEngine
 import dev.leonxlnx.basalt.engine.model.applyTo
@@ -109,7 +109,7 @@ abstract class Launcher(
                 val component = Components.entries.firstOrNull {
                     it.component == "lwjgl/$versionDir"
                 } ?: error("Unrecognized LWJGL component: lwjgl/$versionDir")
-                UnpackComponentsTask(context, component).run()
+                RuntimePreparation.repairComponent(context, component)
             }.onFailure { e ->
                 LoggerBridge.appendInfo("LWJGL: Failed to re-unpack the LWJGL component: ${e.getMessageOrToString()}")
             }

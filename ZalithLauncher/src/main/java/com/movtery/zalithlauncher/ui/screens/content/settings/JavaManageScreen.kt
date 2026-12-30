@@ -21,7 +21,6 @@ package com.movtery.zalithlauncher.ui.screens.content.settings
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +99,6 @@ import com.movtery.zalithlauncher.utils.string.getMessageOrToString
 import com.movtery.zalithlauncher.utils.string.throwableToString
 import com.movtery.zalithlauncher.viewmodel.ErrorViewModel
 import com.movtery.zalithlauncher.viewmodel.EventViewModel
-import com.movtery.zalithlauncher.viewmodel.sendToast
 import kotlinx.coroutines.Dispatchers
 
 private sealed interface RuntimeOperation {
@@ -210,12 +208,8 @@ fun JavaManageScreen(
                                         executeJarWithUri(activity, uri, customRuntime.name)
                                     }
                                 } else {
-                                    RuntimesManager.getExactJreName(8) ?: run {
-                                        eventViewModel.sendToast(androidText(R.string.multirt_no_java_8), Toast.LENGTH_LONG)
-                                        return@ImportSingleFileButton
-                                    }
                                     (context as? Activity)?.let { activity ->
-                                        val jreName = AllSettings.javaRuntime.takeIf { AllSettings.autoPickJavaRuntime.getValue() }?.getValue()
+                                        val jreName = AllSettings.javaRuntime.takeIf { AllSettings.autoPickJavaRuntime.getValue() }?.getValue()?.takeIf { it.isNotEmpty() }
                                         executeJarWithUri(activity, uri, jreName)
                                     }
                                 }

@@ -19,6 +19,7 @@
 package com.movtery.zalithlauncher.game.download.game
 
 import android.content.Context
+import com.movtery.zalithlauncher.components.RuntimePreparation
 import android.content.Intent
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.context.GlobalContext
@@ -263,6 +264,10 @@ class GameInstaller(
 
         listOf(
             buildPhase {
+                addTask(
+                    title = androidText(R.string.unpack_screen_launcher),
+                    task = RuntimePreparation.task(context)
+                )
                 //开始之前，应该先清理一次临时游戏目录，否则可能会影响安装结果
                 addTask(
                     id = "Download.Game.ClearTemp",
@@ -359,6 +364,10 @@ class GameInstaller(
 
         listOf(
             buildPhase {
+                addTask(
+                    title = androidText(R.string.unpack_screen_launcher),
+                    task = RuntimePreparation.task(context)
+                )
                 //开始之前，应该先清理一次临时游戏目录，否则可能会影响安装结果
                 addTask(
                     id = "ModifyVersion.ClearTemp",

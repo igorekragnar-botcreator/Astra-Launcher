@@ -23,36 +23,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.compose.setContent
-import androidx.activity.viewModels
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
-import com.movtery.zalithlauncher.R
-import com.movtery.zalithlauncher.SplashException
-import com.movtery.zalithlauncher.components.Components
-import com.movtery.zalithlauncher.components.InstallableItem
-import com.movtery.zalithlauncher.components.UnpackComponentsTask
-import com.movtery.zalithlauncher.components.jre.Jre
-import com.movtery.zalithlauncher.components.jre.UnpackJnaTask
-import com.movtery.zalithlauncher.components.jre.UnpackJreTask
-import com.movtery.zalithlauncher.setting.AllSettings
 import com.movtery.zalithlauncher.ui.base.BaseAppCompatActivity
-import com.movtery.zalithlauncher.ui.screens.splash.SplashScreen
-import com.movtery.zalithlauncher.ui.theme.scene.PixelScene
-import com.movtery.zalithlauncher.ui.theme.ZalithLauncherTheme
-import com.movtery.zalithlauncher.ui.theme.onBackgroundColor
 import com.movtery.zalithlauncher.utils.logging.Logger
-import com.movtery.zalithlauncher.viewmodel.SplashBackStackViewModel
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.launch
-import java.util.concurrent.atomic.AtomicInteger
 
 private const val TAG = "SplashActivity"
 
@@ -67,56 +41,16 @@ const val IMPORT_TYPE_UNKNOWN = "unknown"
 @SuppressLint("CustomSplashScreen")
 @AndroidEntryPoint
 class SplashActivity : BaseAppCompatActivity() {
-    private val unpackItems: MutableList<InstallableItem> = ArrayList()
-    private val finishedTaskCount = AtomicInteger(0)
-
-    private var pendingImportIntent: Intent? = null
-
-    private val backStackViewModel: SplashBackStackViewModel by viewModels()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        initUnpackItems()
-        checkAllTask()
-
-        if (checkTasksToMain()) {
-            return
-        }
-
-        setContent {
-            ZalithLauncherTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = Color.Transparent,
-                    contentColor = onBackgroundColor()
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        PixelScene(null, Modifier.fillMaxSize())
-                        SplashScreen(
-                            startAllTask = { startAllTask() },
-                            unpackItems = unpackItems,
-                            screenViewModel = backStackViewModel
-                        )
-                    }
-                }
-            }
-        }
+        routeToMain()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-
-        //若依赖未完成，暂存外部导入，待依赖完成后处理
-        if (!areAllTasksFinished()) {
-            if (isImportIntent(intent) && !isLauncherIntent(intent)) {
-                pendingImportIntent = intent
-                Logger.info(TAG, "Import intent received but dependencies are not ready, deferring.")
-            }
-            return
-        }
 
         if (isImportIntent(intent) && !isLauncherIntent(intent)) {
             handleImportIntent(intent)
@@ -124,140 +58,16 @@ class SplashActivity : BaseAppCompatActivity() {
         }
     }
 
-    private fun initUnpackItems() {
-        Components.entries.forEach { component ->
-            val task = UnpackComponentsTask(this@SplashActivity, component)
-            if (!task.isCheckFailed()) {
-                unpackItems.add(
-                    InstallableItem(
-                        component.displayName,
-                        getString(component.summary),
-                        task
-                    )
-                )
-            }
-        }
-        Jre.entries.forEach { jre ->
-            val task = UnpackJreTask(this@SplashActivity, jre)
-            if (!task.isCheckFailed()) {
-                unpackItems.add(
-                    InstallableItem(
-                        jre.jreName,
-                        getString(jre.summary),
-                        task
-                    )
-                )
-            }
-        }
-        val jnaTask = UnpackJnaTask(this@SplashActivity)
-        if (!jnaTask.isCheckFailed()) {
-            unpackItems.add(
-                InstallableItem(
-                    "JNA",
-                    getString(R.string.unpack_screen_jna),
-                    jnaTask
-                )
-            )
-        }
-        unpackItems.sort()
-    }
-
-    private fun checkAllTask() {
-        //检查应用 assets 目录
-        listAssetsPath("runtimes").forEach { filePath ->
-            Logger.info(TAG, "The launcher contains the runtime environment: $filePath")
-        }
-
-        unpackItems.forEach { item ->
-            val state = item.task.checkState()
-            item.updateState(state)
-            if (state == InstallableItem.State.FINISHED) {
-                finishedTaskCount.incrementAndGet()
-            }
-        }
-    }
-
-    private fun listAssetsPath(root: String): List<String> {
-        return buildList {
-            val rootFiles = runCatching {
-                assets.list(root)?.takeIf { it.isNotEmpty() }
-            }.getOrNull()
-            if (rootFiles != null) {
-                rootFiles.forEach { child ->
-                    val childPath = "$root/$child"
-                    val childFiles = runCatching {
-                        assets.list(childPath)?.takeIf { it.isNotEmpty() }
-                    }.getOrNull()
-
-                    if (childFiles != null) {
-                        addAll(listAssetsPath(childPath))
-                    } else {
-                        add(childPath)
-                    }
-                }
-            } else {
-                add(root)
-            }
-        }
-    }
-
-    private fun startAllTask() {
-        lifecycleScope.launch {
-            val jobs = unpackItems
-                .filter {
-                    val state = it.state.value
-                    state == InstallableItem.State.NOT_STARTED ||
-                    state == InstallableItem.State.PENDING
-                }
-                .map { item ->
-                    launch(Dispatchers.IO) {
-                        item.updateState(InstallableItem.State.RUNNING)
-                        runCatching {
-                            item.task.run()
-                        }.onFailure {
-                            throw SplashException(it)
-                        }
-                        finishedTaskCount.incrementAndGet()
-                        item.updateState(InstallableItem.State.FINISHED)
-                    }
-                }
-            jobs.joinAll()
-        }.invokeOnCompletion {
-            AllSettings.javaRuntime.apply {
-                //检查并设置默认的Java环境
-                if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
-            }
-            finishSplash()
-        }
-    }
-
-    private fun finishSplash() {
-        val import = pendingImportIntent
-            ?.takeIf { isImportIntent(it) && !isLauncherIntent(it) }
-            ?: intent.takeIf { isImportIntent(it) && !isLauncherIntent(it) }
-
-        if (import != null && handleImportIntent(import)) {
-            finish()
-        } else {
-            swapToMain()
-        }
-    }
-
-    private fun checkTasksToMain(): Boolean {
-        if (!areAllTasksFinished()) return false
-
-        Logger.info(TAG, "All content that needs to be extracted is already the latest version!")
-
+    private fun routeToMain() {
         if (isImportIntent(intent) && !isLauncherIntent(intent)) {
             val success = handleImportIntent(intent)
             if (success) {
                 finish()
-                return true
+                return
             }
         }
 
         swapToMain()
-        return true
     }
 
     private fun swapToMain() {
@@ -267,8 +77,6 @@ class SplashActivity : BaseAppCompatActivity() {
         startActivity(forward)
         finish()
     }
-
-
 
     private fun handleImportIntent(source: Intent): Boolean {
         if (!isImportIntent(source)) return false
@@ -326,9 +134,5 @@ class SplashActivity : BaseAppCompatActivity() {
         val comp = intent?.component ?: return false
         val info = packageManager.getActivityInfo(comp, PackageManager.GET_META_DATA)
         return info.metaData?.getString("import_type") != null
-    }
-
-    private fun areAllTasksFinished(): Boolean {
-        return finishedTaskCount.get() >= unpackItems.size
     }
 }
