@@ -1,35 +1,35 @@
 {
-  "code": 10700,
-  "version": "1.7",
-  "created_at": "2026-12-28T14:19:18Z",
+  "code": 10705,
+  "version": "1.7.5",
+  "created_at": "2026-12-30T08:36:59Z",
   "default_cloud_drive": null,
   "cloud_drives": [],
   "files": [
     {
-      "file_name": "Astra-1.7-arm64-v8a.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-arm64-v8a.apk",
+      "file_name": "Astra-1.7.5-arm64-v8a.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7.5/Astra-1.7.5-arm64-v8a.apk",
       "arch": "arm64",
-      "size": 186846903
+      "size": 186834559
     },
     {
-      "file_name": "Astra-1.7-x86_64.apk",
-      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7/Astra-1.7-x86_64.apk",
+      "file_name": "Astra-1.7.5-x86_64.apk",
+      "uri": "https://github.com/igorekragnar-botcreator/Astra-Launcher/releases/download/v1.7.5/Astra-1.7.5-x86_64.apk",
       "arch": "x86_64",
-      "size": 192921067
+      "size": 192908723
     }
   ],
   "default_body": {
     "language": "en",
-    "markdown": "**Astra Launcher 1.7 (Horizon UI)**\n\n- Horizon UI across Home, Catalogue, Settings, Accounts, Worlds, and Crash screen.\n- Experimental opt-in Mojo LTW renderer alongside existing drivers.\n- Worlds CopyTimeline, backup retry dialog, FCL/ZL2 layout conversion, and sanitized log uploads.\n- Direct update from 1.6 (if upgrading from 1.5.1 or older, export worlds and uninstall first)."
+    "markdown": "**Astra Launcher 1.7.5**\n\n- First-run orientation choice (Landscape / Portrait) for the launcher menu, plus a setting in Settings → Launcher (Minecraft always launches in landscape).\n- Portrait-friendly Horizon Home layout.\n- Component unpacking moved from first launcher startup to Minecraft version/modpack installation."
   },
   "bodies": [
     {
       "language": "en",
-      "markdown": "**Astra Launcher 1.7 (Horizon UI)**\n\n- Horizon UI across Home, Catalogue, Settings, Accounts, Worlds, and Crash screen.\n- Experimental opt-in Mojo LTW renderer alongside existing drivers.\n- Worlds CopyTimeline, backup retry dialog, FCL/ZL2 layout conversion, and sanitized log uploads.\n- Direct update from 1.6 (if upgrading from 1.5.1 or older, export worlds and uninstall first)."
+      "markdown": "**Astra Launcher 1.7.5**\n\n- First-run orientation choice (Landscape / Portrait) for the launcher menu, plus a setting in Settings → Launcher (Minecraft always launches in landscape).\n- Portrait-friendly Horizon Home layout.\n- Component unpacking moved from first launcher startup to Minecraft version/modpack installation."
     },
     {
       "language": "ru",
-      "markdown": "**Astra Launcher 1.7 (Интерфейс «Горизонт»)**\n\n- Новый интерфейс «Горизонт» на главном экране, в каталоге, настройках, аккаунтах, мирах и на экране краша.\n- Экспериментальный рендерер Mojo LTW (включается отдельно, выбор по умолчанию не изменён).\n- Таймлайн бэкапов миров, диалог повтора при сбое бэкапа, конвертация раскладок FCL/ZL2 и очистка логов перед отправкой.\n- Прямое обновление с 1.6 (с 1.5.1 и ниже нужно сначала сохранить миры и удалить старую версию)."
+      "markdown": "**Astra Launcher 1.7.5**\n\n- Выбор ориентации меню лаунчера при первом запуске (горизонтально / вертикально) и в Настройках → Лаунчер (сам Minecraft всегда запускается горизонтально).\n- Адаптация главного экрана Horizon под вертикальный режим.\n- Распаковка компонентов перенесена с первого запуска лаунчера на установку версии игры или модпака."
     }
   ]
 }
