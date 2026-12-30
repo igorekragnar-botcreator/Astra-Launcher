@@ -231,16 +231,96 @@ val prepareAstraGL by tasks.registering(Copy::class) {
     }
 }
 
+// go-core: the Go launch core (go-core/), cross-compiled with the NDK into libastra_core.so and
+// bundled for arm64-v8a. Needs a Go 1.24+ toolchain (GO_CORE_GO or `go` on PATH); when none is
+// found the task is skipped with a warning, the APK ships without the library and NativeCore
+// stays unavailable at runtime (the rest of the launcher is unaffected).
+val goCoreDir = rootProject.file("go-core")
+val goCoreJniLibsDir = layout.buildDirectory.dir("go-core/jniLibs")
+
+fun findGoBinary(): String? {
+    val explicit = System.getenv("GO_CORE_GO")
+    val candidates = buildList {
+        if (!explicit.isNullOrBlank()) add(explicit)
+        add("go")
+        add("go.exe")
+        add("C:/Program Files/Go/bin/go.exe")
+        add("D:/tools/go/go/bin/go.exe")
+        add(System.getProperty("user.home") + "/go/bin/go")
+        add("/usr/local/go/bin/go")
+    }
+    val pathDirs = (System.getenv("PATH") ?: "").split(File.pathSeparator).filter { it.isNotBlank() }
+    for (candidate in candidates) {
+        val direct = File(candidate)
+        if (direct.isAbsolute && direct.isFile) return direct.absolutePath
+        for (dir in pathDirs) {
+            val exe = File(dir, candidate)
+            if (exe.isFile) return exe.absolutePath
+        }
+    }
+    return null
+}
+
+val goCoreBinary = findGoBinary()
+
+val buildGoCore by tasks.registering(Exec::class) {
+    group = "go-core"
+    description = "Builds go-core (libastra_core.so, arm64-v8a) with the Android NDK"
+    workingDir = goCoreDir
+    val outDir = goCoreJniLibsDir.get().asFile
+    val windowsHost = System.getProperty("os.name").lowercase().contains("win")
+    inputs.dir(file("$goCoreDir/core"))
+    inputs.dir(file("$goCoreDir/internal"))
+    inputs.dir(file("$goCoreDir/jni"))
+    inputs.dir(file("$goCoreDir/scripts"))
+    inputs.file(file("$goCoreDir/go.mod"))
+    outputs.dir(outDir)
+    onlyIf {
+        val ok = goCoreBinary != null
+        if (!ok) {
+            logger.warn("[go-core] Go toolchain not found (install Go 1.24+ or set GO_CORE_GO); libastra_core.so will not be bundled")
+        }
+        ok
+    }
+    doFirst {
+        outDir.mkdirs()
+        val go = goCoreBinary!!
+        environment("OUT_DIR", outDir.absolutePath)
+        environment("PATH", File(go).parent + File.pathSeparator + (System.getenv("PATH") ?: ""))
+        logger.lifecycle("[go-core] building libastra_core.so with $go")
+    }
+    doLast {
+        val abiDir = outDir.resolve("arm64-v8a")
+        val so = abiDir.resolve("libastra_core.so")
+        if (!so.isFile) throw GradleException("[go-core] build finished but $so is missing")
+        // c-shared also emits the C header next to the library; jniLibs must only contain .so files.
+        abiDir.resolve("libastra_core.h").delete()
+        logger.lifecycle("[go-core] bundled ${so.length() / 1024} KiB -> $so")
+    }
+    if (windowsHost) {
+        commandLine(
+            "powershell", "-NoProfile", "-ExecutionPolicy", "Bypass",
+            "-File", file("$goCoreDir/scripts/build-android.ps1").absolutePath,
+        )
+    } else {
+        commandLine("bash", file("$goCoreDir/scripts/build-android.sh").absolutePath)
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         variant.sources.jniLibs?.addStaticSourceDirectory(astraglJniLibsDir.get().asFile.absolutePath)
+        variant.sources.jniLibs?.addStaticSourceDirectory(goCoreJniLibsDir.get().asFile.absolutePath)
     }
 }
 
 // The generated folder is wired in as a static jniLibs source, so the merge tasks have to wait
 // for the copy explicitly; otherwise they can run before prepareAstraGL and see nothing.
+// go-core: the directory is also declared as an input so the merge re-runs when the .so changes.
 tasks.matching { it.name.startsWith("merge") && it.name.contains("JniLibFolders") }.configureEach {
     dependsOn(prepareAstraGL)
+    dependsOn(buildGoCore)
+    inputs.dir(goCoreJniLibsDir).withPropertyName("goCoreJniLibs").optional()
 }
 
 kotlin {

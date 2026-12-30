@@ -9,7 +9,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ABI="${ABI:-arm64-v8a}"
 API="${API:-26}"
-OUT_DIR="${OUT_DIR:-$ROOT/dist/$ABI}"
+# OUT_DIR is the root that receives one sub-directory per ABI (default: go-core/dist),
+# matching the static jniLibs source directory layout used by Gradle.
+DIST_ROOT="${OUT_DIR:-$ROOT/dist}"
+OUT_DIR="$DIST_ROOT/$ABI"
 
 win_to_unix() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -u "$1"; else printf '%s' "$1"; fi

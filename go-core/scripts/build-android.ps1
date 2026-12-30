@@ -7,7 +7,10 @@
     Uses the Android NDK clang as the cgo C compiler. Output layout matches the
     jniLibs source directory expected by the app module:
 
-        go-core/dist/<abi>/libastra_core.so
+        <OUT_DIR or go-core/dist>/<abi>/libastra_core.so
+
+    OUT_DIR (or -OutRoot) is the root that receives one sub-directory per ABI,
+    which is exactly what Gradle passes as a static jniLibs source directory.
 
 .EXAMPLE
     .\scripts\build-android.ps1
@@ -18,7 +21,7 @@ param(
     [string]$Abi = "arm64-v8a",
     [string]$Ndk = $env:ANDROID_NDK_HOME,
     [string]$ApiLevel = "26",
-    [string]$OutputDir = "",
+    [string]$OutRoot = $env:OUT_DIR,
     [switch]$Strip
 )
 
@@ -54,7 +57,8 @@ switch ($Abi) {
     }
 }
 if (-not (Test-Path $cc)) { throw "Compiler wrapper not found: $cc" }
-if (-not $OutputDir) { $OutputDir = Join-Path $root "dist\$Abi" }
+if (-not $OutRoot) { $OutRoot = Join-Path $root "dist" }
+$OutputDir = Join-Path $OutRoot $Abi
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 $out = Join-Path $OutputDir "libastra_core.so"
 
