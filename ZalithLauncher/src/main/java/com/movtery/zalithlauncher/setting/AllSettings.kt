@@ -30,6 +30,7 @@ import com.movtery.zalithlauncher.game.version.installed.GraphicsApi
 import com.movtery.zalithlauncher.setting.enums.ActionMenuSide
 import com.movtery.zalithlauncher.setting.enums.AppLanguage
 import com.movtery.zalithlauncher.setting.enums.BackgroundBlur
+import com.movtery.zalithlauncher.setting.enums.LauncherOrientation
 import com.movtery.zalithlauncher.setting.enums.DarkMode
 import com.movtery.zalithlauncher.setting.enums.FpsDisplayMode
 import com.movtery.zalithlauncher.setting.enums.GamepadInputMode
@@ -46,6 +47,10 @@ import com.movtery.zalithlauncher.ui.theme.ColorThemeType
 import com.movtery.zalithlauncher.utils.animation.TransitionAnimationType
 
 object AllSettings : SettingsRegistry() {
+    // Only MainActivity observes this preference; never apply it to VMActivity.
+    val launcherOrientation = enumSetting("launcherOrientation", LauncherOrientation.LANDSCAPE)
+    val launcherOrientationChosen = boolSetting("launcherOrientationChosen", false)
+
     //Renderer
     /**
      * 全局渲染器

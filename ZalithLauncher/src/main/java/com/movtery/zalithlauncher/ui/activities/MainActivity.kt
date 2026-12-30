@@ -82,6 +82,8 @@ import com.movtery.zalithlauncher.ui.screens.content.elements.LaunchGameOperatio
 import com.movtery.zalithlauncher.ui.screens.content.elements.TitleTaskFlowDialog
 import com.movtery.zalithlauncher.ui.screens.content.navigateToLogView
 import com.movtery.zalithlauncher.ui.screens.content.navigateToWeb
+import com.movtery.zalithlauncher.ui.screens.main.OrientationChoiceScreen
+import com.movtery.zalithlauncher.ui.screens.main.ObserveLauncherOrientation
 import com.movtery.zalithlauncher.ui.screens.main.MainScreen
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenu
 import com.movtery.zalithlauncher.ui.screens.main.crashlogs.LogShareMenuOperation
@@ -323,6 +325,18 @@ class MainActivity : BaseAppCompatActivity() {
                 backgroundViewModel = backgroundViewModel,
                 festivals = festivals
             ) {
+                ObserveLauncherOrientation(
+                    AllSettings.launcherOrientation.state
+                )
+                if (!AllSettings.launcherOrientationChosen.state) {
+                    OrientationChoiceScreen { orientation ->
+                        // Persist the value before dismissing onboarding.
+                        AllSettings.launcherOrientation.save(orientation)
+                        AllSettings.launcherOrientationChosen.save(true)
+                    }
+                    return@ZalithLauncherTheme
+                }
+
                 ObserveFullScreenSetting(AllSettings.launcherFullScreen.state)
 
                 val guides = rememberAppGuides(eventViewModel)

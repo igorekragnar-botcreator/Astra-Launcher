@@ -55,6 +55,8 @@ class UnpackJreTask(
 
     fun isCheckFailed() = isCheckFailed
 
+    fun isArchSupported(): Boolean = isJreArchSupported()
+
     override fun checkState(): InstallableItem.State {
         if (isCheckFailed) return InstallableItem.State.NOT_EXISTS
 
@@ -91,6 +93,7 @@ class UnpackJreTask(
     private fun getRuntimeByArch() = "bin-" + Architecture.archAsString(ZLApplication.DEVICE_ARCHITECTURE) + ".tar.xz"
 
     override suspend fun run() {
+        check(!isCheckFailed) { "Missing runtime assets: ${jre.jrePath}" }
         runCatching {
             RuntimesManager.installRuntimeBinPack(
                 universalFileInputStream = assetManager.open(jre.jrePath + "/universal.tar.xz"),
@@ -101,7 +104,6 @@ class UnpackJreTask(
                     updateMessage(context.getString(textRes, *textArgs))
                 }
             )
-            RuntimesManager.postPrepare(jre.jreName)
         }.onFailure {
             Logger.error("UnpackJre", "Internal JRE unpack failed", it)
         }.getOrThrow()

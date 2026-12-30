@@ -20,14 +20,13 @@ package com.movtery.zalithlauncher.components
 
 import android.content.Context
 import android.content.res.AssetManager
-import com.movtery.zalithlauncher.context.copyAssetFile
 import com.movtery.zalithlauncher.utils.file.readString
 import com.movtery.zalithlauncher.utils.logging.Logger
 import org.apache.commons.io.FileUtils
 import java.io.File
-import java.io.FileInputStream
 import java.io.IOException
-import java.io.InputStream
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 private const val TAG = "UnpackSingleTask"
 
@@ -39,14 +38,14 @@ abstract class UnpackSingleTask(
 ) : AbstractUnpackTask() {
     private lateinit var am: AssetManager
     private lateinit var versionFile: File
-    private lateinit var input: InputStream
+    private lateinit var assetVersion: String
     private var isCheckFailed: Boolean = false
 
     init {
         runCatching {
             am = context.assets
             versionFile = File("$rootDir/$fileDirName/version")
-            input = am.open("$assetsDirName/version")
+            assetVersion = am.open("$assetsDirName/version").readString()
         }.onFailure { e ->
             Logger.warning(TAG, "Failed to init asset version. assetsPath=$assetsDirName/version", e)
             isCheckFailed = true
@@ -59,16 +58,13 @@ abstract class UnpackSingleTask(
         if (isCheckFailed) return InstallableItem.State.NOT_EXISTS
 
         return if (!versionFile.exists()) {
-            requestEmptyParentDir(versionFile)
             Logger.info(TAG, "$fileDirName: Pack was installed manually, or does not exist...")
             InstallableItem.State.NOT_STARTED
         } else {
             runCatching {
-                val fis = FileInputStream(versionFile)
-                val release1 = input.readString()
-                val release2 = fis.readString()
+                val release1 = assetVersion
+                val release2 = versionFile.readText()
                 if (release1 != release2) {
-                    requestEmptyParentDir(versionFile)
                     InstallableItem.State.PENDING
                 } else {
                     Logger.info(TAG, "$fileDirName: Pack is up-to-date with the launcher, continuing...")
@@ -84,16 +80,19 @@ abstract class UnpackSingleTask(
     }
 
     override suspend fun run() {
+        check(!isCheckFailed) { "Missing component assets: $assetsDirName" }
+        currentCoroutineContext().ensureActive()
         val dir = File(rootDir, fileDirName)
         FileUtils.deleteDirectory(dir)
 
-        copyAssetDirectory(assetsDirName, dir)
-
-        context.copyAssetFile(
-            fileName = "$assetsDirName/version",
-            output = File(dir, "version"),
-            overwrite = true
-        )
+        try {
+            copyAssetDirectory(assetsDirName, dir)
+            currentCoroutineContext().ensureActive()
+            File(dir, "version").writeText(assetVersion)
+        } catch (failure: Throwable) {
+            File(dir, "version").delete()
+            throw failure
+        }
         val fileCount = dir.walkTopDown().count { it.isFile }
         Logger.info(TAG, "$fileDirName: unpacked $fileCount files")
     }
@@ -108,12 +107,25 @@ abstract class UnpackSingleTask(
         val children = am.list(assetPath) ?: emptyArray()
         Logger.debug(TAG, "copyAssetDirectory: $assetPath (${children.size} entries)")
         children.forEach { child ->
+            currentCoroutineContext().ensureActive()
+            // The root version is a commit marker, never part of the payload copy.
+            if (assetPath == assetsDirName && child == "version") return@forEach
             val childAssetPath = "$assetPath/$child"
             val childOutput = File(outputDir, child)
             if (isAssetDirectory(childAssetPath)) {
                 copyAssetDirectory(childAssetPath, childOutput)
             } else {
-                context.copyAssetFile(childAssetPath, childOutput, overwrite = true)
+                am.open(childAssetPath).use { input ->
+                    childOutput.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
                 moreProgress(childOutput)
             }
         }
@@ -134,12 +146,4 @@ abstract class UnpackSingleTask(
      */
     open suspend fun moreProgress(file: File) {}
 
-    private fun requestEmptyParentDir(file: File) {
-        file.parentFile!!.apply {
-            if (exists() and isDirectory) {
-                FileUtils.deleteDirectory(this)
-            }
-            mkdirs()
-        }
-    }
 }

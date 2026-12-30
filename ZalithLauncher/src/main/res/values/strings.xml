@@ -1547,4 +1547,12 @@
 
     <!-- Horizon home and shared bottom navigation.
          English fallback outside Russian, matching crash_help/world_backups policy. -->
+    <string name="launcher_orientation_title" tools:ignore="MissingTranslation">Launcher orientation</string>
+    <string name="launcher_orientation_landscape" tools:ignore="MissingTranslation">Landscape</string>
+    <string name="launcher_orientation_portrait" tools:ignore="MissingTranslation">Portrait</string>
+    <string name="launcher_orientation_summary" tools:ignore="MissingTranslation">Choose the layout of the launcher menu. Minecraft always opens in landscape. You can change this later in Settings → Launcher.</string>
+    <string name="launcher_orientation_welcome" tools:ignore="MissingTranslation">Welcome to Astra</string>
+    <string name="launcher_orientation_question" tools:ignore="MissingTranslation">Choose your menu layout</string>
+    <string name="launcher_orientation_install_hint" tools:ignore="MissingTranslation">Java and game components will be unpacked when you install a Minecraft version, not now.</string>
+    <string name="launcher_orientation_continue" tools:ignore="MissingTranslation">Continue</string>
 </resources>

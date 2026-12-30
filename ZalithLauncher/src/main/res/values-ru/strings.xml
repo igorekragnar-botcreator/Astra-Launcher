@@ -1484,4 +1484,12 @@
     <string name="fm_name_conflict">Элемент с таким именем уже существует</string>
 
     <!-- Horizon home and shared bottom navigation. -->
+    <string name="launcher_orientation_title">Ориентация лаунчера</string>
+    <string name="launcher_orientation_landscape">Горизонтально</string>
+    <string name="launcher_orientation_portrait">Вертикально</string>
+    <string name="launcher_orientation_summary">Выберите ориентацию меню лаунчера. Minecraft всегда запускается горизонтально. Позже это можно изменить: Настройки → Лаунчер.</string>
+    <string name="launcher_orientation_welcome">Добро пожаловать в Astra</string>
+    <string name="launcher_orientation_question">Как расположить меню?</string>
+    <string name="launcher_orientation_install_hint">Java и игровые компоненты распакуются при установке версии Minecraft, а не сейчас.</string>
+    <string name="launcher_orientation_continue">Продолжить</string>
 </resources>

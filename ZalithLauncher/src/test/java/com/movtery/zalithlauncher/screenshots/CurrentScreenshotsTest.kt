@@ -43,6 +43,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
@@ -136,6 +137,7 @@ class CurrentScreenshotsTest {
         }
     }
 
+
     @Test @Config(qualifiers = "en-rUS-w960dp-h720dp-land-xxhdpi")
     fun renderers() {
         // JVM fixture: native code is not loaded; only the installed-library marker is needed.
@@ -201,7 +203,7 @@ class CurrentScreenshotsTest {
         val navigation = ScreenBackStackViewModel()
         navigation.mainScreen.currentKey = NormalNavKey.LauncherMain
         capture((if(installed) "home" else "home-empty") + suffix, ready = {
-            compose.onAllNodesWithTag("horizon-scene", useUnmergedTree = true).fetchSemanticsNodes().size == if (installed) 3 else 1
+            compose.onAllNodesWithTag("horizon-scene", useUnmergedTree = true).fetchSemanticsNodes().size == if (installed && !suffix.startsWith("-portrait")) 3 else 1
         }) {
             Column {
                 Box(androidx.compose.ui.Modifier.weight(1f)) {
@@ -235,7 +237,8 @@ class CurrentScreenshotsTest {
             compose.onNodeWithText("Лесная застава").assertExists()
             val actions = if (english) listOf("⚙  Configure", "▣  Worlds", "▤  Mods", "+\nAll versions")
                 else listOf("⚙  Настроить", "▣  Миры", "▤  Моды", "+\nВсе версии")
-            actions.forEach { compose.onNodeWithText(it).assertExists() }
+            actions.filterNot { suffix.startsWith("-portrait") && it.startsWith("+") }
+                .forEach { compose.onNodeWithText(it).assertExists() }
             play.assertIsEnabled()
         } else {
             val empty = if (english) listOf("No versions yet", "Choose a world for a new journey", "Download version")
@@ -246,6 +249,22 @@ class CurrentScreenshotsTest {
     }
     @Test fun home() = homeFixture(true)
     @Test fun homeEmpty() = homeFixture(false)
+
+    @Test @Config(qualifiers = "ru-rRU-w360dp-h800dp-port-xxhdpi")
+    fun homePortrait() {
+        homeFixture(true, "-portrait")
+        compose.onNodeWithText("✦  Играть").assertIsDisplayed()
+        compose.onNodeWithContentDescription("⚙  Настройки").assertIsDisplayed()
+        compose.onNodeWithText("Лесная застава").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "en-rUS-w360dp-h800dp-port-xxhdpi")
+    fun homePortraitEmpty() {
+        homeFixture(false, "-portrait-empty-en")
+        compose.onNodeWithText("Download version").assertIsDisplayed()
+        compose.onNodeWithContentDescription("⚙  Settings").assertIsDisplayed()
+    }
+
 
     @Test @Config(qualifiers = "en-rUS-w960dp-h432dp-land-xxhdpi")
     fun homeEnglish() = homeFixture(true, "-en")
