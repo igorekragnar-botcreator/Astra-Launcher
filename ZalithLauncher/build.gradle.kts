@@ -63,6 +63,11 @@ android {
             keyAlias = "astra"
             keyPassword = project.findProperty("astra_key_password") as? String
                 ?: getKeyFromLocal("KEY_PASSWORD", ".key_password.txt")
+            // v1 (JAR) + v2 + v3: some OEM installers and file managers still validate the
+            // v1 JAR signature even on Android 8+, where AGP otherwise disables it by default.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
         create("debugBuild") {
             storeFile = file("astra_debug.jks")
@@ -76,9 +81,9 @@ android {
         applicationId = astraApplicationId
         minSdk = 26
         targetSdk = 34
-        // AstraGo v1.0.0 is versioned independently from the stable launcher.
-        versionCode = if (isAstraGoBuild) 1000000 else launcherVersionCode
-        versionName = if (isAstraGoBuild) "1.0.0" else launcherVersionName
+        // AstraGo is versioned independently from the stable launcher.
+        versionCode = if (isAstraGoBuild) 1000001 else launcherVersionCode
+        versionName = if (isAstraGoBuild) "1.0.1" else launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName
     }
 
@@ -103,7 +108,7 @@ android {
         create("astrago") {
             initWith(getByName("release"))
             applicationIdSuffix = ".astrago"
-            // AstraGo v1.0.0 version overrides are applied per variant below.
+            // AstraGo version overrides are applied in defaultConfig above.
             versionNameSuffix = ""
             manifestPlaceholders["launcher_name"] = "AstraGo"
             signingConfig = signingConfigs.getByName("releaseBuild")
@@ -218,7 +223,7 @@ androidComponents {
                         "astrago" -> "AstraGo-"
                         else -> "${variant.buildType}-"
                     }
-                    val effectiveVersion = if (isAstraGoBuild) "1.0.0" else launcherVersionName
+                    val effectiveVersion = if (isAstraGoBuild) "1.0.1" else launcherVersionName
                     val baseName = "$launcherName-$buildLabel$effectiveVersion"
                     output.outputFileName = if (abi == "all") "$baseName.apk" else "$baseName-$abi.apk"
                 }
