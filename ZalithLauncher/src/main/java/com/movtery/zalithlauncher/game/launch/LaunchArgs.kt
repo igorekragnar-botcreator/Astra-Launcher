@@ -427,9 +427,10 @@ class LaunchArgs(
         setLauncherInfo(varArgMap)
 
         val minecraftArgs: MutableList<String> = ArrayList()
-        if (rustPlan != null) {
+        val plan = rustPlan
+        if (plan != null) {
             // Rust path: evaluated string entries, placeholders intact.
-            minecraftArgs.addAll(rustPlan.gameArgs)
+            minecraftArgs.addAll(plan.gameArgs)
         } else {
             gameManifest.arguments?.apply {
                 // Support Minecraft 1.13+
