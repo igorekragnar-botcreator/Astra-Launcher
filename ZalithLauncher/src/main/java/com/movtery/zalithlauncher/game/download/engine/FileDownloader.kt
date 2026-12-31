@@ -18,15 +18,25 @@
 
 package com.movtery.zalithlauncher.game.download.engine
 
+import com.movtery.zalithlauncher.core.GoCoreFileDownloader
+
 /**
- * 单文件下载作业：把 [DownloadRequest] 交给 [Fetcher] 按候选源顺序下载，
- * 期间把落盘字节计入 [stats]。
+ * 单文件下载作业：优先交给 Go 核心（分片 / 断点续传 / 自适应限速 + SHA1），
+ * 失败时回退到 [Fetcher] 的 Kotlin/Rust 引擎；期间把落盘字节计入 [stats]。
  */
 class FileDownloader(
     private val request: DownloadRequest,
     private val stats: DownloadStats
 ) {
     suspend fun download() {
+        val handled = GoCoreFileDownloader.download(
+            urls = request.urls,
+            targetFile = request.targetFile,
+            sha1 = request.sha1,
+            expectedSize = request.expectedSize,
+            stats = stats
+        )
+        if (handled) return
         Fetcher.downloadFile(
             urls = request.urls,
             targetFile = request.targetFile,

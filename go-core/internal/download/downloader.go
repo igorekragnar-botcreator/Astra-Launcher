@@ -72,12 +72,14 @@ type Result struct {
 
 // Options tunes a Run call. Zero values pick sensible mobile defaults.
 type Options struct {
-	Workers   int
-	Retries   int
-	Timeout   time.Duration
-	Client    *http.Client
-	UserAgent string
-	Progress  func(Progress)
+	Workers        int
+	Retries        int
+	Timeout        time.Duration
+	Client         *http.Client
+	UserAgent      string
+	MaxBytesPerSec int64 // 0 = unlimited; token-bucket cap for large chunked downloads
+	Adaptive       bool  // EWMA-based chunk concurrency and bandwidth adaptation
+	Progress       func(Progress)
 }
 
 type outcome int
@@ -99,6 +101,7 @@ type state struct {
 	current      atomic.Value // string
 	start        time.Time
 	lastEmit     atomic.Int64
+	throttle     *Throttle
 }
 
 // Run downloads tasks into dir using a bounded worker pool.
@@ -139,7 +142,11 @@ func Run(ctx context.Context, dir string, tasks []Task, opts Options) (*Result, 
 	}
 
 	opts = withDefaults(opts, len(clean))
-	st := &state{totalFiles: len(clean), start: start}
+	st := &state{
+		totalFiles: len(clean),
+		start:      start,
+		throttle:   newThrottle(opts.MaxBytesPerSec, opts.Adaptive),
+	}
 	for _, t := range clean {
 		if t.Size > 0 {
 			st.totalBytes += t.Size
@@ -329,10 +336,17 @@ func fetchOne(ctx context.Context, dir string, t Task, opts Options, st *state) 
 			}
 			lastErr = err
 			if ctx.Err() != nil {
+				CleanupPartState(final)
 				return outcomeFailed, 0, ctx.Err()
+			}
+			// A switch to a different candidate source invalidates any partial
+			// resume state tied to the previous URL.
+			if len(t.URLs) > 1 {
+				CleanupPartState(final)
 			}
 		}
 	}
+	CleanupPartState(final)
 	if lastErr == nil {
 		lastErr = errors.New("download failed")
 	}
@@ -358,6 +372,18 @@ func validExisting(final string, t Task) (bool, int64) {
 }
 
 func downloadOnce(ctx context.Context, client *http.Client, url, final string, t Task, ua string, st *state) (int64, error) {
+	// Resume a single-stream partial file when the server honours Range.
+	if handled, n, err := downloadResumed(ctx, client, url, final, t, ua, st); handled {
+		return n, err
+	}
+	// Large known-size files use parallel ranged chunks with persistent resume
+	// state and adaptive throttling; fall back to a single stream if unhandled.
+	if t.Size >= ChunkThreshold {
+		handled, n, err := downloadChunked(ctx, client, url, final, t, ua, st, st.throttle)
+		if handled {
+			return n, err
+		}
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return 0, err
@@ -410,6 +436,7 @@ func downloadOnce(ctx context.Context, client *http.Client, url, final string, t
 		_ = os.Remove(tmp)
 		return 0, err
 	}
+	CleanupPartState(final)
 	return n, nil
 }
 

@@ -98,6 +98,21 @@ func Java_com_movtery_zalithlauncher_core_NativeCore_nativeSelectJava(env *C.JNI
 	return toJString(env, bridgeSelectJava(fromJString(env, req)))
 }
 
+//export Java_com_movtery_zalithlauncher_core_NativeCore_nativeLaunchPolicy
+func Java_com_movtery_zalithlauncher_core_NativeCore_nativeLaunchPolicy(env *C.JNIEnv, thiz C.jobject, req C.jstring) C.jstring {
+	return toJString(env, bridgeLaunchPolicy(fromJString(env, req)))
+}
+
+//export Java_com_movtery_zalithlauncher_core_NativeCore_nativeDownloadSingle
+func Java_com_movtery_zalithlauncher_core_NativeCore_nativeDownloadSingle(env *C.JNIEnv, thiz C.jobject, taskID C.jstring, req C.jstring) C.jstring {
+	return toJString(env, bridgeDownloadSingle(fromJString(env, taskID), fromJString(env, req)))
+}
+
+//export Java_com_movtery_zalithlauncher_core_NativeCore_nativeExportBundle
+func Java_com_movtery_zalithlauncher_core_NativeCore_nativeExportBundle(env *C.JNIEnv, thiz C.jobject, req C.jstring) C.jstring {
+	return toJString(env, bridgeExportBundle(fromJString(env, req)))
+}
+
 //export Java_com_movtery_zalithlauncher_core_NativeCore_nativeRunProcessors
 func Java_com_movtery_zalithlauncher_core_NativeCore_nativeRunProcessors(env *C.JNIEnv, thiz C.jobject, req C.jstring) C.jstring {
 	return toJString(env, bridgeRunProcessors(fromJString(env, req)))

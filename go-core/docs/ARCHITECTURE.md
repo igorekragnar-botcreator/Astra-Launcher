@@ -165,21 +165,32 @@ type Resolver interface {
 
 ## Migration strategy (strangler pattern)
 
-1. **Shadow phase** — ship `libastra_core.so` behind a setting, call
-   `nativeResolve` + `nativeBuildLaunch` for the selected version and log the
-   Go command next to the existing Kotlin one (both redacted). Compare
-   classpath, heap flags and argument lists; fix diffs before switching.
-2. **Downloads** — move library/asset downloads to `nativePlanDownload` +
-   `nativeDownload` first: it is the most isolated and self-verifying step.
-3. **Launch command** — switch `BuildLaunch` once the shadow diff is empty;
-   keep the Kotlin builder behind the flag for one release.
-4. **Process + diagnostics** — replace the Kotlin log reader with
-   `nativeStartGame`; route `game_crash` into the existing crash screen.
-5. **Java runtime** — replace runtime detection/selection with
-   `nativeDetectJava` / `nativeSelectJava`.
-6. **Cleanup** — delete the Kotlin implementations that are no longer reachable.
+Status in **AstraGo v1.0.0**:
 
-Each step is independently shippable and reversible through the same flag.
+1. **Shadow phase (done, retained)** — `GoCoreShadow.probe` calls
+   `nativeResolve` + `nativeBuildLaunch` for every launch and logs a redacted
+   structural diff (`[go-core][shadow]`) against the Kotlin command.
+2. **Downloads (done, authoritative)** — `FileDownloader` delegates each file
+   to `nativeDownloadSingle`: ranged chunking, `.part.json` resume, adaptive
+   concurrency/throttling and SHA1 verification; Kotlin `Fetcher` remains as a
+   fallback.
+3. **Heap / G1GC policy (done, authoritative)** — `Launcher.progressFinalUserArgs`
+   asks `nativeLaunchPolicy` for `-Xms`/`-Xmx` and G1GC flags, with Rust/Kotlin
+   as fallback. `GoCoreBridge.init` installs the event bridge at startup.
+4. **Forge / NeoForge `.jar` install UI (done)** — `GoCoreInstaller.plan` uses
+   `nativeRunProcessors(dryRun=true)` to resolve Maven coords, data keys,
+   `Main-Class` and output SHA1, then executes them through the Android-safe
+   `:jvm` service; the Kotlin resolver is the fallback.
+5. **Diagnostics (done)** — `GoCoreDiagnostic.export` calls `nativeExportBundle`
+   to produce a single credential-redacted ZIP (log + crash reports + device
+   info), available from the log share menu.
+6. **Remaining** — `VMLauncher.launchJVM` hosts the JVM in-process with Android
+   JNI hooks (`ZLBridge`, cacio, LWJGL components), so replacing it with
+   `nativeStartGame` (out-of-process `exec.Command`) is a separate, larger
+   migration; Java runtime detection via `nativeSelectJava` and quick-play
+   arguments also stay in Kotlin for now.
+
+Each step is independently shippable and reversible through `NativeCore.isAvailable`.
 
 ## Testing
 

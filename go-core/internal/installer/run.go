@@ -28,21 +28,33 @@ type Event struct {
 
 // Options configures Run.
 type Options struct {
-	JavaPath     string
-	LibrariesDir string
-	InstallerJar string
-	WorkDir      string // scratch directory for "/data/..." entries extracted from the installer jar
-	Profile      *Profile
-	Side         string // "client" (default) or "server"
-	Emit         func(Event)
+	JavaPath            string
+	LibrariesDir        string
+	InstallerJar        string
+	WorkDir             string // scratch directory for "/data/..." entries extracted from the installer jar
+	Profile             *Profile
+	Side                string // "client" (default) or "server"
+	Emit                func(Event)
+	DryRun              bool // resolve commands without spawning Java
+	SkipCompletedOutput bool // skip processors whose declared outputs already match SHA1
+}
+
+// PlannedCommand is one resolved processor invocation. Used by the Android
+// launcher to hand exact JVM args to its own isolated :jvm service.
+type PlannedCommand struct {
+	Index   int               `json:"index"`
+	Main    string            `json:"main"`
+	Args    []string          `json:"args"`
+	Outputs map[string]string `json:"outputs,omitempty"`
 }
 
 // Result summarises a Run call.
 type Result struct {
-	Ran      int      `json:"ran"`
-	Skipped  int      `json:"skipped"`
-	Verified int      `json:"verified"`
-	Log      []string `json:"log,omitempty"`
+	Ran      int              `json:"ran"`
+	Skipped  int              `json:"skipped"`
+	Verified int              `json:"verified"`
+	Log      []string         `json:"log,omitempty"`
+	Commands []PlannedCommand `json:"commands,omitempty"`
 }
 
 // runCommand is swapped in tests to capture invocations instead of spawning java.
@@ -166,6 +178,36 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 			opts.Emit(Event{Type: "processor_start", Index: i, Total: total, Main: mainClass})
 		}
 		argv := append([]string{"-cp", strings.Join(classpath, string(os.PathListSeparator)), mainClass}, args...)
+		if opts.DryRun || opts.SkipCompletedOutput {
+			if len(proc.Outputs) > 0 {
+				ok := true
+				for key, want := range proc.Outputs {
+					want = strings.ToLower(strings.TrimSpace(want))
+					if want == "" || strings.Contains(want, "{") || len(want) != 40 {
+						ok = false
+						break
+					}
+					got, err := fileSHA1(outputPath(key, opts.LibrariesDir, workDir))
+					if err != nil || !strings.EqualFold(got, want) {
+						ok = false
+						break
+					}
+				}
+				if ok {
+					res.Skipped++
+					continue
+				}
+			}
+		}
+		if opts.DryRun {
+			res.Commands = append(res.Commands, PlannedCommand{
+				Index:   i,
+				Main:    mainClass,
+				Args:    argv,
+				Outputs: proc.Outputs,
+			})
+			continue
+		}
 		code, runErr := runCommand(ctx, workDir, opts.JavaPath, argv, func(line string) {
 			res.Log = append(res.Log, line)
 			if opts.Emit != nil {
@@ -182,7 +224,7 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 			return res, fmt.Errorf("installer: processor %d (%s) failed: %w", i, mainClass, runErr)
 		}
 		res.Ran++
-		verified, err := verifyOutputs(proc.Outputs, opts.LibrariesDir)
+		verified, err := verifyOutputs(proc.Outputs, opts.LibrariesDir, workDir)
 		if err != nil {
 			return res, fmt.Errorf("installer: processor %d (%s) outputs: %w", i, mainClass, err)
 		}
@@ -238,14 +280,14 @@ func resolveValue(value, libsDir, installerJar, workDir string) (string, error) 
 	}
 }
 
-func verifyOutputs(outputs map[string]string, libsDir string) (int, error) {
+func verifyOutputs(outputs map[string]string, libsDir, workDir string) (int, error) {
 	verified := 0
 	for key, want := range outputs {
 		want = strings.ToLower(strings.TrimSpace(want))
 		if want == "" || strings.Contains(want, "{") || len(want) != 40 {
 			continue // not a literal SHA1 (may be a {DATA_KEY} reference): nothing to check
 		}
-		path := outputPath(key, libsDir)
+		path := outputPath(key, libsDir, workDir)
 		got, err := fileSHA1(path)
 		if err != nil {
 			return verified, fmt.Errorf("output %q missing: %w", key, err)
@@ -258,11 +300,19 @@ func verifyOutputs(outputs map[string]string, libsDir string) (int, error) {
 	return verified, nil
 }
 
-func outputPath(key, libsDir string) string {
-	if c, err := manifest.ParseCoord(key); err == nil {
+func outputPath(key, libsDir, workDir string) string {
+	clean := strings.TrimPrefix(filepath.ToSlash(strings.TrimSpace(key)), "/")
+	if c, err := manifest.ParseCoord(clean); err == nil {
 		return filepath.Join(libsDir, filepath.FromSlash(c.Path()))
 	}
-	return filepath.Join(libsDir, filepath.FromSlash(key))
+	if filepath.IsAbs(key) {
+		return filepath.Clean(key)
+	}
+	p := filepath.Join(workDir, filepath.FromSlash(clean))
+	if _, err := os.Stat(p); err == nil {
+		return p
+	}
+	return filepath.Join(libsDir, filepath.FromSlash(clean))
 }
 
 func mavenPath(coord string) string {

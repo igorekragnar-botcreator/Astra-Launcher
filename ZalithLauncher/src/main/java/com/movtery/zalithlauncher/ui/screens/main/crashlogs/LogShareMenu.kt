@@ -51,6 +51,7 @@ fun LogShareMenu(
     onChange: (LogShareMenuOperation) -> Unit,
     onView: () -> Unit,
     onShare: () -> Unit,
+    onExportBundle: () -> Unit,
     canUpload: Boolean,
     onUpload: () -> Unit
 ) {
@@ -106,6 +107,21 @@ fun LogShareMenu(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(text = stringResource(R.string.crash_share_logs))
+                        }
+                        //导出诊断压缩包（隐藏访问令牌）
+                        Button(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                onExportBundle()
+                                onChange(LogShareMenuOperation.None)
+                            }
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_folder_zip_filled),
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = stringResource(R.string.crash_export_bundle))
                         }
                         //分享链接
                         Button(

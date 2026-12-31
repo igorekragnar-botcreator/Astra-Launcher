@@ -10,10 +10,11 @@ stay where they are; `go-core` owns the launch pipeline:
 | Area | Package |
 |---|---|
 | `version_manifest_v2.json`, `version.json`, inheritance (Fabric/Forge/NeoForge), rules | `internal/manifest` |
-| Parallel download (up to 16 workers), SHA1/size verification, `.part` staging, mirror fallback | `internal/download` |
+| Parallel download (up to 16 workers), ranged chunking, `.part`/`.part.json` resume, adaptive throttling, SHA1 verification, mirror fallback | `internal/download` |
 | Classpath, JVM/game arguments, placeholders, access-token redaction | `internal/launch` |
-| Automatic heap sizing and G1GC profiles | `internal/launch` (`memory.go`, `g1gc.go`) |
-| Game process, log streaming, crash classification, diagnostics bundle | `internal/game` |
+| Automatic heap sizing and G1GC profiles (authoritative for real Android launches) | `internal/launch` (`memory.go`, `g1gc.go`) |
+| Game process, log streaming, crash classification, credential-redacted ZIP diagnostic bundle | `internal/game` |
+| Forge/NeoForge install processors (Maven/data resolution, `Main-Class`, SHA1 outputs, dry-run planning) | `internal/installer` |
 | Java runtime detection, selection and Mojang runtime index | `internal/javaruntime` |
 | Facade + JSON contracts | `core` |
 | JNI exports and C helpers | `jni` |
@@ -134,9 +135,12 @@ objects with the project's serializer.)
   `AlwaysPreTouch`), `aggressive` (adds `AlwaysPreTouch`, 16 MB regions),
   `low_latency` (50 ms pause goal), `minimal` (4 flags for low-end devices).
 - **Downloads** skip files that already match size + SHA1, stream into
-  `<name>.part`, verify SHA1 while writing and rename only after the check.
-  Official URLs are always tried first; with `mirror: true` a BMCLAPI URL is
-  appended as a fallback for known hosts.
+  `<name>.part`, verify SHA1 and rename only after the check. Files >= 4 MiB
+  with server `Accept-Ranges` use parallel 1 MiB chunks with persistent
+  `<file>.part.json` resume, EWMA-based adaptive concurrency (2–6 workers) and
+  an optional token-bucket bandwidth cap; smaller interrupted files resume via
+  single-stream `Range`. Official URLs are always tried first; with
+  `mirror: true` a BMCLAPI URL is appended as a fallback for known hosts.
 - **Launch command** honours manifest `rules` (`os`, `arch`, `features` such as
   `has_custom_resolution` / `is_demo_user`), expands `${...}` placeholders and
   returns `redactedArgs` with the access token masked — log only those.
@@ -150,7 +154,12 @@ objects with the project's serializer.)
 ## Not implemented yet
 
 Tracked in `docs/ARCHITECTURE.md`: quick-play arguments and Microsoft
-device-code auth (stays in Kotlin). Forge/NeoForge install processors
-(`internal/installer`, `nativeRunProcessors`), the log4j `${path}` argument
-(`launch.Build`) and legacy `virtual`/`map_to_resources` assets
-(`MaterializeLegacyAssets`) are implemented and covered by tests.
+device-code auth (stays in Kotlin), plus replacing `VMLauncher.launchJVM`
+with an out-of-process game session (Android relies on in-process JVM hooks).
+
+Implemented and covered by tests: Forge/NeoForge install processors
+(`internal/installer`, `nativeRunProcessors`, including `dryRun` planning for
+the Forge/NeoForge `.jar` install UI), the log4j `${path}` argument
+(`launch.Build`), legacy `virtual`/`map_to_resources` assets
+(`MaterializeLegacyAssets`) and credential-redacted ZIP diagnostic bundles
+(`game.WriteBundle`, `nativeExportBundle`).

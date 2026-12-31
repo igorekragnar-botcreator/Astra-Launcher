@@ -12,21 +12,24 @@ import (
 // the Forge / NeoForge install processors step: which installer jar (or
 // pre-extracted install_profile.json) to run against which libraries dir.
 type ProcessorRequest struct {
-	JavaPath     string `json:"javaPath"`
-	InstallerJar string `json:"installerJar,omitempty"`
-	LibrariesDir string `json:"librariesDir"`
-	WorkDir      string `json:"workDir,omitempty"`
-	Side         string `json:"side,omitempty"`        // "client" (default) or "server"
-	ProfileJSON  string `json:"profileJson,omitempty"` // overrides the profile embedded in the jar
+	JavaPath            string `json:"javaPath"`
+	InstallerJar        string `json:"installerJar,omitempty"`
+	LibrariesDir        string `json:"librariesDir"`
+	WorkDir             string `json:"workDir,omitempty"`
+	Side                string `json:"side,omitempty"`        // "client" (default) or "server"
+	ProfileJSON         string `json:"profileJson,omitempty"` // overrides the profile embedded in the jar
+	DryRun              bool   `json:"dryRun,omitempty"`      // resolve commands without spawning Java
+	SkipCompletedOutput bool   `json:"skipCompletedOutput,omitempty"`
 }
 
 // ProcessorResult reports how many processors ran, were skipped for this side
 // and had their declared outputs verified.
 type ProcessorResult struct {
-	Ran      int      `json:"ran"`
-	Skipped  int      `json:"skipped"`
-	Verified int      `json:"verified"`
-	Log      []string `json:"log,omitempty"`
+	Ran      int                      `json:"ran"`
+	Skipped  int                      `json:"skipped"`
+	Verified int                      `json:"verified"`
+	Log      []string                 `json:"log,omitempty"`
+	Commands []installer.PlannedCommand `json:"commands,omitempty"`
 }
 
 // RunProcessors executes the install processors of a Forge/NeoForge installer.
@@ -57,16 +60,24 @@ func RunProcessors(ctx context.Context, req ProcessorRequest, emit func(installe
 		return nil, err
 	}
 	res, err := installer.Run(ctx, installer.Options{
-		JavaPath:     req.JavaPath,
-		LibrariesDir: req.LibrariesDir,
-		InstallerJar: req.InstallerJar,
-		WorkDir:      req.WorkDir,
-		Profile:      profile,
-		Side:         req.Side,
-		Emit:         emit,
+		JavaPath:            req.JavaPath,
+		LibrariesDir:        req.LibrariesDir,
+		InstallerJar:        req.InstallerJar,
+		WorkDir:             req.WorkDir,
+		Profile:             profile,
+		Side:                req.Side,
+		Emit:                emit,
+		DryRun:              req.DryRun,
+		SkipCompletedOutput: req.SkipCompletedOutput,
 	})
 	if res == nil {
 		return nil, err
 	}
-	return &ProcessorResult{Ran: res.Ran, Skipped: res.Skipped, Verified: res.Verified, Log: res.Log}, err
+	return &ProcessorResult{
+		Ran:      res.Ran,
+		Skipped:  res.Skipped,
+		Verified: res.Verified,
+		Log:      res.Log,
+		Commands: res.Commands,
+	}, err
 }

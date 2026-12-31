@@ -23,6 +23,7 @@ import com.google.gson.reflect.TypeToken
 import com.movtery.zalithlauncher.R
 import com.movtery.zalithlauncher.components.jre.Jre
 import com.movtery.zalithlauncher.context.GlobalContext
+import com.movtery.zalithlauncher.core.GoCoreInstaller
 import com.movtery.zalithlauncher.coroutine.Task
 import com.movtery.zalithlauncher.coroutine.TaskLogOutput
 import com.movtery.zalithlauncher.coroutine.withTaskLogOutput
@@ -191,6 +192,32 @@ private suspend fun installNewForgeHMCLWay(
     vars["INSTALLER"] = tempInstaller.absolutePath
     vars["LIBRARY_DIR"] = File(tempMinecraftDir, "libraries").absolutePath
 
+    val librariesDir = File(tempMinecraftDir, "libraries")
+
+    // AstraGo v1.0.0: let the Go core resolve processor commands (Maven coords,
+    // data keys, Main-Class, output SHA1) and run them through the Android-safe
+    // :jvm service. Falls back to the original Kotlin resolver if planning fails.
+    val goPlan = GoCoreInstaller.plan(
+        installerJar = tempInstaller,
+        installProfile = installProfile,
+        vars = vars,
+        librariesDir = librariesDir,
+        workDir = tempDir,
+        minecraftDir = tempMinecraftDir
+    )
+    if (goPlan != null) {
+        runGoPlannedProcessors(
+            task = task,
+            loaderName = loaderName,
+            tempMinecraftDir = tempMinecraftDir,
+            tempGameDir = tempGameFolder,
+            plan = goPlan,
+            vars = vars,
+            logOutput = logOutput
+        )
+        return@withContext
+    }
+
     val processors: List<ForgeLikeInstallProcessor> = installProfile["processors"]
         ?.asJsonArray
         ?.let { GSON.fromJson(it, object : TypeToken<List<ForgeLikeInstallProcessor>>() {}.type) }
@@ -205,6 +232,52 @@ private suspend fun installNewForgeHMCLWay(
         vars = vars,
         logOutput = logOutput
     )
+}
+
+private suspend fun runGoPlannedProcessors(
+    task: Task,
+    loaderName: String,
+    tempMinecraftDir: File,
+    tempGameDir: File,
+    plan: GoCoreInstaller.Plan,
+    vars: Map<String, String>,
+    logOutput: TaskLogOutput
+) = withContext(Dispatchers.IO) {
+    val commands = plan.commands
+    if (commands.isEmpty()) {
+        Logger.info(TAG, "Go core: all Forge/NeoForge processor outputs are already satisfied")
+        return@withContext
+    }
+    stopAllNonMainProcesses(GlobalContext)
+    commands.forEachIndexed { index, command ->
+        val step = index + 1
+        val jvmArgs = command.args.joinToString(" ")
+        runJvmRetryRuntimes(
+            logId = FORGE_LIKE_INSTALL_ID,
+            jvmArgs = jvmArgs,
+            prefixArgs = { null },
+            jre = Jre.JRE_8,
+            userHome = tempGameDir.absolutePath.trimEnd('\\'),
+            postSummary = "$loaderName ${command.main} ($step/${commands.size})",
+            postProgress = NoticeProgress(commands.size, step),
+            logOutput = logOutput,
+            start = {
+                task.updateProgress(step.toFloat() / commands.size)
+                task.updateMessage(androidText(R.string.download_game_install_base_installing, command.main))
+                Logger.info(TAG, "Go core planned processor: $jvmArgs")
+            }
+        )
+        for ((rawKey, expected) in command.outputs) {
+            val key = parseLiteral(tempMinecraftDir, rawKey, vars) ?: continue
+            val artifact = tempMinecraftDir.toPath().resolve(key)
+            if (!Files.isRegularFile(artifact)) throw FileNotFoundException("File missing: $artifact")
+            val actual = Files.newInputStream(artifact).use { DigestUtils.digestToString("SHA-1", it) }
+            if (actual != expected && expected.length == 40 && !expected.contains("{")) {
+                Files.delete(artifact)
+                throw IOException("Checksum mismatch: expected $expected, got $actual for $artifact")
+            }
+        }
+    }
 }
 
 /**

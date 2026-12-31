@@ -21,7 +21,7 @@ import (
 )
 
 // Version is the go-core version reported to the Kotlin layer.
-const Version = "0.1.0"
+const Version = "1.0.0"
 
 // Dirs resolves the standard .minecraft layout below one root directory.
 // Every path produced by Plan is relative to Root, so a single download
@@ -162,21 +162,25 @@ func BuildLaunch(req LaunchRequest) (*launch.Command, error) {
 
 // DownloadRequest is the JSON contract of nativeDownload.
 type DownloadRequest struct {
-	Dir        string          `json:"dir"`
-	Tasks      []download.Task `json:"tasks"`
-	Natives    []NativesJar    `json:"natives,omitempty"`
-	NativesDir string          `json:"nativesDir,omitempty"`
-	Workers    int             `json:"workers,omitempty"`
-	Retries    int             `json:"retries,omitempty"`
+	Dir            string          `json:"dir"`
+	Tasks          []download.Task `json:"tasks"`
+	Natives        []NativesJar    `json:"natives,omitempty"`
+	NativesDir     string          `json:"nativesDir,omitempty"`
+	Workers        int             `json:"workers,omitempty"`
+	Retries        int             `json:"retries,omitempty"`
+	MaxBytesPerSec int64           `json:"maxBytesPerSec,omitempty"`
+	Adaptive       bool            `json:"adaptive,omitempty"`
 }
 
 // Download runs the parallel downloader and, when NativesDir is set, extracts
 // the natives jars listed in Natives into it.
 func Download(ctx context.Context, req DownloadRequest, progress func(download.Progress)) (*download.Result, error) {
 	res, err := download.Run(ctx, req.Dir, req.Tasks, download.Options{
-		Workers:  req.Workers,
-		Retries:  req.Retries,
-		Progress: progress,
+		Workers:        req.Workers,
+		Retries:        req.Retries,
+		MaxBytesPerSec: req.MaxBytesPerSec,
+		Adaptive:       req.Adaptive,
+		Progress:       progress,
 	})
 	if err != nil {
 		return res, err

@@ -19,6 +19,10 @@ Java_com_movtery_zalithlauncher_core_NativeCore_nativeStartGame
 Java_com_movtery_zalithlauncher_core_NativeCore_nativeStopGame
 Java_com_movtery_zalithlauncher_core_NativeCore_nativeDetectJava
 Java_com_movtery_zalithlauncher_core_NativeCore_nativeSelectJava
+Java_com_movtery_zalithlauncher_core_NativeCore_nativeRunProcessors
+Java_com_movtery_zalithlauncher_core_NativeCore_nativeLaunchPolicy
+Java_com_movtery_zalithlauncher_core_NativeCore_nativeDownloadSingle
+Java_com_movtery_zalithlauncher_core_NativeCore_nativeExportBundle
 ```
 
 Rules:
@@ -58,7 +62,7 @@ process (`GOGC=50`, soft memory limit 96 MB — the game runs in its own
 process) and returns:
 
 ```json
-{"coreVersion":"0.1.0","goVersion":"go1.27.5","goos":"android","goarch":"arm64","numCPU":8,"gomaxprocs":8}
+{"coreVersion":"1.0.0","goVersion":"go1.27.5","goos":"android","goarch":"arm64","numCPU":8,"gomaxprocs":8}
 ```
 
 ### `nativeVersion(): String`
@@ -136,6 +140,25 @@ mode 0755). Extraction failures are reported in `errors` with `failed` increment
 Events (with `taskId`): `download_progress` (`data` = `{totalFiles, doneFiles,
 failedFiles, skippedFiles, totalBytes, doneBytes, currentPath}`, throttled to
 10/s) and `download_done` (`data` = the response object).
+
+Files >= 4 MiB with a known size and server `Accept-Ranges: bytes` use parallel
+byte-range chunks (1 MiB preferred, up to 64 chunks) with persistent resume
+state in `<file>.part.json`, EWMA-driven adaptive chunk concurrency
+(2–6 workers) and an optional token-bucket bandwidth cap. Single-stream
+downloads also resume from `<file>.part` via `Range` when the server supports
+it. On checksum or size mismatch the partial state is discarded.
+
+### `nativeDownloadSingle(taskId, reqJson): String`
+
+The single-file entry point used by the real `FileDownloader` path. Request:
+
+```json
+{"urls":["https://..."],"target":"/abs/path/client.jar","sha1":"...",
+ "size":10485760,"adaptive":true,"maxBytesPerSec":0}
+```
+
+Response is the same `Result` shape as `nativeDownload` (or `{"error":"..."}`).
+Cancellable via `nativeCancel(taskId)`.
 
 ### `nativeCancel(taskId)`
 
@@ -250,6 +273,40 @@ installer jar, or plain text) and declared `outputs` SHA1-verified. Response:
 `{"ran":n,"skipped":n,"verified":n,"log":["..."]}`. Events:
 `installer_processor_start`, `installer_processor_log`, `installer_processor_done`
 (`data.index`, `data.total`, `data.main`, `data.line`, `data.exitCode`).
+
+With `"dryRun":true` no Java process is spawned: Go resolves the full command
+lines and returns them in `commands` (`[{index, main, args, outputs}]`),
+skipping processors whose outputs already match SHA1 when
+`"skipCompletedOutput":true`. This is how AstraGo v1.0.0 connects Forge /
+NeoForge `.jar` installation to Go while still executing Java through the
+Android-safe `:jvm` service.
+
+### `nativeLaunchPolicy(reqJson): String`
+
+Request: `{"mode":"manual","ramMb":4096,"deviceRamMb":8192,"gcProfile":"balanced"}`
+
+The authoritative heap + G1GC policy used by `Launcher.progressFinalUserArgs`
+for the real game command. Response:
+`{"xmsMb":4096,"xmxMb":4096,"mode":"manual","reason":"manual","gcProfile":"balanced",
+ "jvmArgs":["-Xms4096M","-Xmx4096M","-XX:+UnlockExperimentalVMOptions",...],
+ "source":"go-core"}`.
+
+### `nativeExportBundle(reqJson): String`
+
+Packages logs, recent crash reports, device info and an optional diagnosis into
+one credential-redacted ZIP. Request:
+
+```json
+{"outputDir":"/.../diagnostics","logFile":"/.../latest.log",
+ "crashDir":"/.../crash-reports","maxCrashLogs":5,
+ "extraFiles":[{"name":"device.txt","content":"..."}]}
+```
+
+Response:
+`{"zipPath":".../astra-diagnostic-20261231-150405.zip","bytes":1234,
+ "files":["logs/latest.log",...],"redactions":7}`.
+Access tokens, bearer credentials, JWTs and passwords are masked before
+writing any entry.
 
 ## Events envelope
 

@@ -517,6 +517,18 @@ class MainActivity : BaseAppCompatActivity() {
                             shareFile(this@MainActivity, logFile)
                             logShareViewModel.closeMenu()
                         },
+                        onExportBundle = {
+                            lifecycleScope.launch {
+                                val zip = withContext(Dispatchers.IO) {
+                                    com.movtery.zalithlauncher.core.GoCoreDiagnostic.export(
+                                        context = this@MainActivity,
+                                        logFile = logFile
+                                    )
+                                }
+                                if (zip != null) shareFile(this@MainActivity, zip)
+                            }
+                            logShareViewModel.closeMenu()
+                        },
                         canUpload = logsUploadViewModel.canUpload,
                         onUpload = {
                             logsUploadViewModel.operation = ShareLinkOperation.Tip

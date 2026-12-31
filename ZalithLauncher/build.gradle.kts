@@ -24,6 +24,7 @@ val launcherUrl = project.findProperty("url_home") as? String ?: error("The \"ur
 
 val launcherVersionCode = (project.findProperty("launcher_version_code") as? String)?.toIntOrNull() ?: error("The \"launcher_version_code\" property is not set as an integer in gradle.properties.")
 val launcherVersionName = project.findProperty("launcher_version_name") as? String ?: error("The \"launcher_version_name\" property is not set in gradle.properties.")
+val isAstraGoBuild = gradle.startParameter.taskNames.any { it.contains("astrago", ignoreCase = true) }
 
 val defaultOAuthClientID = project.findProperty("oauth_client_id") as? String
 val defaultStorePassword = project.findProperty("default_store_password") as? String ?: error("The \"default_store_password\" property is not set in gradle.properties.")
@@ -75,8 +76,9 @@ android {
         applicationId = astraApplicationId
         minSdk = 26
         targetSdk = 34
-        versionCode = launcherVersionCode
-        versionName = launcherVersionName
+        // AstraGo v1.0.0 is versioned independently from the stable launcher.
+        versionCode = if (isAstraGoBuild) 1000000 else launcherVersionCode
+        versionName = if (isAstraGoBuild) "1.0.0" else launcherVersionName
         manifestPlaceholders["launcher_name"] = launcherAPPName
     }
 
@@ -101,7 +103,8 @@ android {
         create("astrago") {
             initWith(getByName("release"))
             applicationIdSuffix = ".astrago"
-            versionNameSuffix = "-astrago"
+            // AstraGo v1.0.0 version overrides are applied per variant below.
+            versionNameSuffix = ""
             manifestPlaceholders["launcher_name"] = "AstraGo"
             signingConfig = signingConfigs.getByName("releaseBuild")
             matchingFallbacks += listOf("release")
@@ -215,7 +218,8 @@ androidComponents {
                         "astrago" -> "AstraGo-"
                         else -> "${variant.buildType}-"
                     }
-                    val baseName = "$launcherName-$buildLabel$launcherVersionName"
+                    val effectiveVersion = if (isAstraGoBuild) "1.0.0" else launcherVersionName
+                    val baseName = "$launcherName-$buildLabel$effectiveVersion"
                     output.outputFileName = if (abi == "all") "$baseName.apk" else "$baseName-$abi.apk"
                 }
             }

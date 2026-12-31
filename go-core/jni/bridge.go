@@ -6,7 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"runtime"
+	"strings"
 	"runtime/debug"
 	"sync"
 	"time"
@@ -212,6 +214,125 @@ func bridgeBuildLaunch(reqJSON string) string {
 	return mustJSON(cmd)
 }
 
+// bridgeLaunchPolicy is the authoritative runtime source of truth for heap and
+// G1GC flags in the real Android launch flow (VMLauncher still hosts the JVM in
+// process, so only the argument policy is delegated to Go).
+func bridgeLaunchPolicy(reqJSON string) string {
+	var req struct {
+		Mode        string `json:"mode,omitempty"`
+		RamMb       int    `json:"ramMb,omitempty"`
+		DeviceRamMb int    `json:"deviceRamMb,omitempty"`
+		GCProfile   string `json:"gcProfile,omitempty"`
+	}
+	if err := json.Unmarshal([]byte(reqJSON), &req); err != nil {
+		return fail(err)
+	}
+	cfg := launch.MemoryConfig{
+		Mode:        launch.MemoryMode(req.Mode),
+		DeviceRAMMB: req.DeviceRamMb,
+	}
+	if req.Mode == "manual" || (req.Mode == "" && req.RamMb > 0) {
+		cfg.Mode = launch.MemoryManual
+		cfg.MaxMB = req.RamMb
+		cfg.MinMB = req.RamMb
+	}
+	plan, err := launch.PlanMemory(cfg)
+	if err != nil {
+		return fail(err)
+	}
+	profile := launch.NormalizeGCProfile(req.GCProfile)
+	jvmArgs := append([]string{
+		fmt.Sprintf("-Xms%dM", plan.XmsMB),
+		fmt.Sprintf("-Xmx%dM", plan.XmxMB),
+	}, launch.GCArgs(profile)...)
+	return mustJSON(map[string]any{
+		"xmsMb":     plan.XmsMB,
+		"xmxMb":     plan.XmxMB,
+		"mode":      plan.Mode,
+		"reason":    plan.Reason,
+		"gcProfile": string(profile),
+		"jvmArgs":   jvmArgs,
+		"source":    "go-core",
+	})
+}
+
+// bridgeDownloadSingle runs the enhanced chunked/resumable downloader for one
+// absolute target file. Used by the real Kotlin FileDownloader path with a
+// fallback to the existing Kotlin/Rust engine.
+func bridgeDownloadSingle(taskID, reqJSON string) string {
+	var req struct {
+		URL            string   `json:"url,omitempty"`
+		URLs           []string `json:"urls,omitempty"`
+		Target         string   `json:"target"`
+		SHA1           string   `json:"sha1,omitempty"`
+		Size           int64    `json:"size,omitempty"`
+		Adaptive       bool     `json:"adaptive,omitempty"`
+		MaxBytesPerSec int64    `json:"maxBytesPerSec,omitempty"`
+	}
+	if err := json.Unmarshal([]byte(reqJSON), &req); err != nil {
+		return fail(err)
+	}
+	if strings.TrimSpace(req.Target) == "" {
+		return failMsg("core: target is required")
+	}
+	urls := req.URLs
+	if req.URL != "" {
+		urls = append([]string{req.URL}, urls...)
+	}
+	if len(urls) == 0 {
+		return failMsg("core: at least one url is required")
+	}
+	absTarget, err := filepath.Abs(req.Target)
+	if err != nil {
+		return fail(err)
+	}
+	if taskID == "" {
+		taskID = fmt.Sprintf("file-%d", time.Now().UnixNano())
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	mu.Lock()
+	downloads[taskID] = cancel
+	mu.Unlock()
+	defer func() {
+		mu.Lock()
+		delete(downloads, taskID)
+		mu.Unlock()
+		cancel()
+	}()
+
+	var pmu sync.Mutex
+	last := time.Time{}
+	progress := func(p download.Progress) {
+		pmu.Lock()
+		defer pmu.Unlock()
+		if time.Since(last) < 100*time.Millisecond {
+			return
+		}
+		last = time.Now()
+		emit("download_progress", taskID, "", p)
+	}
+	res, err := core.Download(ctx, core.DownloadRequest{
+		Dir: filepath.Dir(absTarget),
+		Tasks: []download.Task{{
+			Path: filepath.Base(absTarget),
+			URLs: urls,
+			SHA1: req.SHA1,
+			Size: req.Size,
+		}},
+		Workers:        1,
+		Adaptive:       req.Adaptive,
+		MaxBytesPerSec: req.MaxBytesPerSec,
+	}, progress)
+	if err != nil {
+		return fail(err)
+	}
+	if res.Failed > 0 && len(res.Errors) > 0 {
+		return failMsg("core: %s", res.Errors[0].Err)
+	}
+	emit("download_done", taskID, "", res)
+	return mustJSON(res)
+}
+
 func bridgeStartGame(reqJSON string) string {
 	var req struct {
 		SessionID string         `json:"sessionId"`
@@ -316,6 +437,18 @@ func bridgeSelectJava(reqJSON string) string {
 		return fail(err)
 	}
 	return mustJSON(info)
+}
+
+func bridgeExportBundle(reqJSON string) string {
+	var req game.BundleRequest
+	if err := json.Unmarshal([]byte(reqJSON), &req); err != nil {
+		return fail(err)
+	}
+	res, err := core.ExportBundle(req)
+	if err != nil {
+		return fail(err)
+	}
+	return mustJSON(res)
 }
 
 func bridgeRunProcessors(reqJSON string) string {

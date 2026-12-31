@@ -32,6 +32,7 @@ import com.movtery.zalithlauncher.bridge.ZLNativeInvoker
 import com.movtery.zalithlauncher.components.Components
 import com.movtery.zalithlauncher.components.RuntimePreparation
 import com.movtery.zalithlauncher.context.GlobalContext
+import com.movtery.zalithlauncher.core.GoCoreBridge
 import com.movtery.zalithlauncher.engine.RustEngine
 import dev.leonxlnx.basalt.engine.model.applyTo
 import dev.leonxlnx.basalt.engine.model.gcPolicyFromArgs
@@ -50,6 +51,7 @@ import com.movtery.zalithlauncher.utils.device.Architecture.ARCH_X86
 import com.movtery.zalithlauncher.utils.device.Architecture.is64BitsDevice
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.getSystemDnsServerAddresses
+import com.movtery.zalithlauncher.utils.platform.getTotalMemory
 import com.movtery.zalithlauncher.utils.string.getMessageOrToString
 import com.movtery.zalithlauncher.utils.string.splitPreservingQuotes
 import com.oracle.dalvik.VMLauncher
@@ -350,9 +352,22 @@ abstract class Launcher(
         args.purgeArg("-XX:ActiveProcessorCount")
 
         //Add automatically generated args
-        val ramAllocationString = ramAllocation.toString()
-        args.add("-Xms${ramAllocationString}M")
-        args.add("-Xmx${ramAllocationString}M")
+        // AstraGo v1.0.0: the Go core is the runtime source of truth for heap
+        // and G1GC flags. Falls back to the existing Rust/Kotlin policy when the
+        // native library is unavailable or rejects the request.
+        val policy = runCatching {
+            val totalMb = (getTotalMemory(GlobalContext) / (1024L * 1024L)).toInt()
+            GoCoreBridge.launchPolicy(ramAllocation, totalMb)
+        }.getOrNull()
+        if (policy != null) {
+            args.addAll(policy.jvmArgs)
+            LoggerBridge.appendInfo("[go-core] heap policy: -Xms${policy.xmsMb}M -Xmx${policy.xmxMb}M (${policy.gcProfile})")
+        } else {
+            val ramAllocationString = ramAllocation.toString()
+            args.add("-Xms${ramAllocationString}M")
+            args.add("-Xmx${ramAllocationString}M")
+            RustEngine.applyGcPolicy(args)
+        }
 
         args.add("-Dorg.lwjgl.openal.libname=${PathManager.DIR_NATIVE_LIB}/libopenal.so")
 
@@ -370,9 +385,7 @@ abstract class Launcher(
         // Some phones are not using the right number of cores, fix that
         args.add("-XX:ActiveProcessorCount=${java.lang.Runtime.getRuntime().availableProcessors()}")
 
-        // Engine-owned GC policy: the Rust engine (engine-rs) is the runtime
-        // source of truth, with the tested Kotlin engine as fallback.
-        RustEngine.applyGcPolicy(args)
+        // GC policy is applied above: Go core when available, Rust engine as fallback.
     }
 
     protected fun MutableList<String>.purgeArg(argStart: String) {

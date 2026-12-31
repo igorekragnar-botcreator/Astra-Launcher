@@ -107,6 +107,10 @@ class ZLApplication : Application(), SingletonImageLoader.Factory {
                 Logger.warning("RustEngine", "Engine probe failed", th)
             }
 
+            // AstraGo: initialize the Go launch core and its event bridge early
+            // so launch/download/processor events are available in both processes.
+            com.movtery.zalithlauncher.core.GoCoreBridge.init(this)
+
             initializeData()
             PathManager.DIR_FILES_PRIVATE = getDir("files", MODE_PRIVATE)
             DEVICE_ARCHITECTURE = Architecture.getDeviceArchitecture()
