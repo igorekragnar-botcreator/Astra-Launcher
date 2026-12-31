@@ -96,6 +96,15 @@ android {
             versionNameSuffix = "-debug"
             signingConfig = signingConfigs.getByName("debugBuild")
         }
+        // AstraGo: release-signed experimental build with its own application id, so it installs
+        // next to the stable launcher (dev.astra.launcher.astrago) instead of replacing it.
+        create("astrago") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".astrago"
+            versionNameSuffix = "-astrago"
+            signingConfig = signingConfigs.getByName("releaseBuild")
+            matchingFallbacks += listOf("release")
+        }
     }
 
     splits {
@@ -199,7 +208,13 @@ androidComponents {
                 }
 
                 (output.getFilter(ABI)?.identifier ?: "all").let { abi ->
-                    val baseName = "$launcherName-${if (variant.buildType == "release") launcherVersionName else "Debug-$launcherVersionName"}"
+                    val buildLabel = when (variant.buildType) {
+                        "release" -> ""
+                        "debug" -> "Debug-"
+                        "astrago" -> "AstraGo-"
+                        else -> "${variant.buildType}-"
+                    }
+                    val baseName = "$launcherName-$buildLabel$launcherVersionName"
                     output.outputFileName = if (abi == "all") "$baseName.apk" else "$baseName-$abi.apk"
                 }
             }
