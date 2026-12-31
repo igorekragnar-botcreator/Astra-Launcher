@@ -14,6 +14,7 @@ import (
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/core"
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/download"
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/game"
+	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/installer"
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/javaruntime"
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/launch"
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/manifest"
@@ -315,4 +316,22 @@ func bridgeSelectJava(reqJSON string) string {
 		return fail(err)
 	}
 	return mustJSON(info)
+}
+
+func bridgeRunProcessors(reqJSON string) string {
+	var req core.ProcessorRequest
+	if err := json.Unmarshal([]byte(reqJSON), &req); err != nil {
+		return fail(err)
+	}
+	ctx := context.Background()
+	res, err := core.RunProcessors(ctx, req, func(ev installer.Event) {
+		emit("installer_"+ev.Type, "", "", ev)
+	})
+	if err != nil {
+		if res != nil {
+			emit("installer_failed", "", "", map[string]any{"error": err.Error(), "result": res})
+		}
+		return fail(err)
+	}
+	return mustJSON(res)
 }

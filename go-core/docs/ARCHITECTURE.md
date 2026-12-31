@@ -118,25 +118,20 @@ Already supported by the data model:
   `--add-modules`/`-p ${library_directory}/...`; placeholder expansion already
   covers `${library_directory}` and `${classpath_separator}`.
 
-Still missing for full Forge/NeoForge support (next steps, kept out of this
-first drop on purpose):
+Forge/NeoForge processors are implemented in `internal/installer` and exposed
+as `nativeRunProcessors`: `install_profile.json` (modern `spec` 1 and legacy
+1.12 layouts) is parsed, each processor whose `sides` include the launch side
+runs as `java -cp <jar + classpath> <Main-Class> <args>` with `[maven]`
+coordinates resolved under the libraries dir, `{KEY}` data values resolved for
+the side (`[maven]`, `'literal'`, `/data/...` entries extracted from the
+installer jar, or plain text), and declared `outputs` SHA1-verified.
+`ReadInstallerJar` pulls `install_profile.json` and `version.json` out of the
+installer jar.
 
-1. **Post-download processors** — Forge/NeoForge ship a `processors` array
-   (jarsplitter, installertools, srg2sp, binarypatcher…) that must run after
-   libraries are downloaded, using the selected Java runtime. Planned shape:
-
-   ```go
-   // internal/installer
-   type Processor struct{ Jar, MainClass string; Args []string; Outputs map[string]string }
-   func RunProcessors(ctx context.Context, java string, libsDir string, list []Processor) error
-   ```
-
-   with `${[libraries]...}` / `[maven]` argument interpolation and output
-   SHA1 checks. `launch.Build` then needs the resulting extra jars on the
-   classpath (they are already declared as libraries in the loader json).
-2. **Module path** — Forge's `-p`/`--add-modules` arguments reference
-   `${library_directory}` and work once processors produced the module jars.
-3. **NeoForge's `install_profile.json`** — only needed by the processor step.
+Still to do for a fully automatic modded install flow: downloading the installer
+jar itself and the `version.json` it ships (the loader version json must be
+written to `versions/<id>/<id>.json` before `nativeResolve`), plus mapping
+NeoForge's `install_profile.json` into the same request.
 
 Design rule: loaders stay data + a small `installer` package; the launch path
 (`manifest.Resolve` → `launch.Build`) does not grow loader-specific branches.

@@ -354,3 +354,89 @@ func TestExtractNativesRejectsBadInput(t *testing.T) {
 		t.Error("expected error for empty destination")
 	}
 }
+
+func TestLegacyAssets(t *testing.T) {
+	index := `{"objects":{
+		"sound/a.ogg":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":5},
+		"lang/ru.lang":{"hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","size":3}
+	},"virtual":true}`
+	layout, err := ParseLegacyAssetLayout(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !layout.Virtual || layout.MapToResources {
+		t.Errorf("layout = %+v", layout)
+	}
+	root := t.TempDir()
+	assets := filepath.Join(root, "assets")
+	gameDir := filepath.Join(root, "game")
+	for rel, content := range map[string]string{
+		"objects/aa/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "audio",
+		"objects/bb/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": "ru!",
+	} {
+		p := filepath.Join(assets, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	n, err := MaterializeLegacyAssets(index, assets, gameDir)
+	if err != nil || n != 2 {
+		t.Fatalf("MaterializeLegacyAssets = (%d, %v), want 2", n, err)
+	}
+	data, err := os.ReadFile(filepath.Join(assets, "virtual", "sound", "a.ogg"))
+	if err != nil || string(data) != "audio" {
+		t.Errorf("virtual/sound/a.ogg = %q, err=%v", data, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(assets, "virtual", "lang", "ru.lang")); err != nil || string(data) != "ru!" {
+		t.Errorf("virtual/lang/ru.lang = %q, err=%v", data, err)
+	}
+	// Second run: everything already materialized.
+	if n, err := MaterializeLegacyAssets(index, assets, gameDir); err != nil || n != 0 {
+		t.Errorf("second run = (%d, %v), want 0", n, err)
+	}
+
+	// map_to_resources puts the files into <gameDir>/resources.
+	mapIndex := `{"objects":{"pack.mcmeta":{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","size":5}},"map_to_resources":true}`
+	if n, err := MaterializeLegacyAssets(mapIndex, assets, gameDir); err != nil || n != 1 {
+		t.Fatalf("map_to_resources = (%d, %v)", n, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(gameDir, "resources", "pack.mcmeta")); err != nil || string(data) != "audio" {
+		t.Errorf("resources/pack.mcmeta = %q, err=%v", data, err)
+	}
+
+	// Modern indexes are a no-op; broken json is an error.
+	if n, err := MaterializeLegacyAssets(`{"objects":{}}`, assets, gameDir); err != nil || n != 0 {
+		t.Errorf("modern index = (%d, %v)", n, err)
+	}
+	if _, err := MaterializeLegacyAssets("{broken", assets, gameDir); err == nil {
+		t.Error("expected error for broken index")
+	}
+}
+
+func TestRunProcessorsReadsInstallerJar(t *testing.T) {
+	// A profile with no client processors: validates the jar reading path end to end.
+	jar := filepath.Join(t.TempDir(), "installer.jar")
+	if err := os.WriteFile(jar, makeZip(t, map[string]string{
+		"install_profile.json": `{"spec":1,"minecraft":"1.20.1","processors":[{"sides":["server"],"jar":"net.minecraftforge:installertools:1.3.2","args":[]}]}`,
+	}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res, err := RunProcessors(context.Background(), ProcessorRequest{
+		JavaPath:     "java",
+		InstallerJar: jar,
+		LibrariesDir: t.TempDir(),
+		Side:         "client",
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Ran != 0 || res.Skipped != 1 {
+		t.Errorf("result = %+v", res)
+	}
+	if _, err := RunProcessors(context.Background(), ProcessorRequest{JavaPath: "java", LibrariesDir: t.TempDir()}, nil); err == nil {
+		t.Error("expected error when neither installerJar nor profileJson is given")
+	}
+}

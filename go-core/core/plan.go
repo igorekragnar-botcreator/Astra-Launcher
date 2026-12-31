@@ -4,6 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/igorekragnar-botcreator/Astra-Launcher/go-core/internal/download"
@@ -118,6 +122,84 @@ type assetIndexFile struct {
 		Hash string `json:"hash"`
 		Size int64  `json:"size"`
 	} `json:"objects"`
+	Virtual        bool `json:"virtual,omitempty"`
+	MapToResources bool `json:"map_to_resources,omitempty"`
+}
+
+// LegacyAssetLayout describes the pre-1.7.3 asset layout flags of an asset index.
+type LegacyAssetLayout struct {
+	Virtual        bool `json:"virtual"`
+	MapToResources bool `json:"mapToResources"`
+}
+
+// ParseLegacyAssetLayout reads the "virtual" and "map_to_resources" flags of
+// an asset index json. Both are false for modern indexes.
+func ParseLegacyAssetLayout(indexJSON string) (LegacyAssetLayout, error) {
+	var idx assetIndexFile
+	if err := json.Unmarshal([]byte(indexJSON), &idx); err != nil {
+		return LegacyAssetLayout{}, fmt.Errorf("core: parse asset index: %w", err)
+	}
+	return LegacyAssetLayout{Virtual: idx.Virtual, MapToResources: idx.MapToResources}, nil
+}
+
+// MaterializeLegacyAssets recreates the pre-1.7.3 asset layout the game reads:
+// "virtual" indexes are exposed under <assetsDir>/virtual/<name>,
+// "map_to_resources" indexes under <gameDir>/resources/<name>. Objects are
+// copied from <assetsDir>/objects/<xx>/<hash>; existing files with the right
+// size are left alone. It returns the number of files copied.
+func MaterializeLegacyAssets(indexJSON, assetsDir, gameDir string) (int, error) {
+	var idx assetIndexFile
+	if err := json.Unmarshal([]byte(indexJSON), &idx); err != nil {
+		return 0, fmt.Errorf("core: parse asset index: %w", err)
+	}
+	if !idx.Virtual && !idx.MapToResources {
+		return 0, nil
+	}
+	base := filepath.Join(gameDir, "resources")
+	if idx.Virtual {
+		base = filepath.Join(assetsDir, "virtual")
+	}
+	copied := 0
+	for name, obj := range idx.Objects {
+		h := strings.ToLower(strings.TrimSpace(obj.Hash))
+		if len(h) < 2 {
+			continue
+		}
+		rel := path.Clean(strings.ReplaceAll(name, "\\", "/"))
+		if rel == "." || rel == ".." || strings.HasPrefix(rel, "../") || strings.HasPrefix(rel, "/") {
+			continue
+		}
+		src := filepath.Join(assetsDir, "objects", h[:2], h)
+		dst := filepath.Join(base, filepath.FromSlash(rel))
+		if info, err := os.Stat(dst); err == nil && (obj.Size == 0 || info.Size() == obj.Size) {
+			continue
+		}
+		if err := copyFile(src, dst); err != nil {
+			return copied, err
+		}
+		copied++
+	}
+	return copied, nil
+}
+
+func copyFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = out.Close()
+		return err
+	}
+	return out.Close()
 }
 
 // PlanAssets builds download tasks for every object of an asset index json.

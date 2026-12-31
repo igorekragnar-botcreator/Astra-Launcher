@@ -59,7 +59,7 @@ fun LauncherOrientationSetting() {
  */
 @Composable
 fun OrientationChoiceScreen(onContinue: (LauncherOrientation) -> Unit) {
-    var selection by rememberSaveable { mutableStateOf(LauncherOrientation.LANDSCAPE) }
+    var selection by rememberSaveable { mutableStateOf(LauncherOrientation.PORTRAIT) }
     Box(Modifier.fillMaxSize()) {
         PixelScene(null, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.86f)))

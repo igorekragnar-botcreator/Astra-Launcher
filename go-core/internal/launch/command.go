@@ -43,6 +43,9 @@ type Options struct {
 	Features        map[string]bool
 	OS              string // "linux" on Android
 	Arch            string // "arm64" on Android
+	// LegacyAssetsDir overrides ${game_assets} for pre-1.7.3 versions whose
+	// asset index is "virtual" (assets/virtual). Empty keeps AssetsDir.
+	LegacyAssetsDir string
 }
 
 // Command is the fully resolved java invocation.
@@ -174,6 +177,15 @@ func Build(opts Options) (*Command, error) {
 	if !hasLibraryPath {
 		jvm = append(jvm, "-Djava.library.path="+opts.NativesDir)
 	}
+	// Log4j configuration shipped with the version: the manifest argument is
+	// "-Dlog4j.configurationFile=${path}" and ${path} points at the downloaded
+	// assets/log_configs/<file.id>.
+	if v.Logging != nil && v.Logging.Client != nil && v.Logging.Client.Argument != "" {
+		logVars := map[string]string{"path": filepath.Join(opts.AssetsDir, "log_configs", v.Logging.Client.File.ID)}
+		if arg := ExpandMap(v.Logging.Client.Argument, logVars); arg != "" && !containsArg(jvm, arg) {
+			jvm = append(jvm, arg)
+		}
+	}
 	if !hasClasspathFlag(jvm) {
 		jvm = append(jvm, "-cp", strings.Join(classpath, sep))
 	}
@@ -189,6 +201,10 @@ func Build(opts Options) (*Command, error) {
 	if v.AssetIndex != nil && v.AssetIndex.ID != "" {
 		assetsIndexName = v.AssetIndex.ID
 	}
+	gameAssetsDir := opts.AssetsDir
+	if opts.LegacyAssetsDir != "" {
+		gameAssetsDir = opts.LegacyAssetsDir
+	}
 	gameVars := map[string]string{
 		"auth_player_name":    opts.Account.Username,
 		"auth_session":        "token:" + opts.Account.AccessToken + ":" + undashedUUID,
@@ -202,7 +218,7 @@ func Build(opts Options) (*Command, error) {
 		"game_directory":      opts.GameDir,
 		"assets_root":         opts.AssetsDir,
 		"assets_index_name":   assetsIndexName,
-		"game_assets":         opts.AssetsDir,
+		"game_assets":         gameAssetsDir,
 		"user_properties":     "{}",
 		"resolution_width":    strconv.Itoa(opts.Width),
 		"resolution_height":   strconv.Itoa(opts.Height),

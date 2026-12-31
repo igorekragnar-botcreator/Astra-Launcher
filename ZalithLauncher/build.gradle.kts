@@ -102,6 +102,7 @@ android {
             initWith(getByName("release"))
             applicationIdSuffix = ".astrago"
             versionNameSuffix = "-astrago"
+            manifestPlaceholders["launcher_name"] = "AstraGo"
             signingConfig = signingConfigs.getByName("releaseBuild")
             matchingFallbacks += listOf("release")
         }

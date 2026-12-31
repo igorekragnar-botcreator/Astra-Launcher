@@ -232,6 +232,25 @@ prefers an exact major match with the requested component name, otherwise the
 smallest newer runtime, otherwise returns `{"error":"javaruntime: no java
 runtime for major N (installed: ...)"}`.
 
+### `nativeRunProcessors(reqJson): String`
+
+Runs the Forge / NeoForge install processors (jarsplitter, installertools,
+binarypatcher, …) described by `install_profile.json`. Request:
+
+```json
+{"javaPath":".../bin/java","installerJar":".../forge-installer.jar",
+ "librariesDir":".../libraries","side":"client","workDir":"...","profileJson":"<optional>"}
+```
+
+`installerJar` is required unless `profileJson` is supplied. Each processor
+runs as `java -cp <jar + classpath> <Main-Class from the jar manifest> <args>`
+with `[maven]` coordinates resolved under `librariesDir`, `{KEY}` data values
+resolved for the side (`[maven]`, `'literal'`, `/data/...` extracted from the
+installer jar, or plain text) and declared `outputs` SHA1-verified. Response:
+`{"ran":n,"skipped":n,"verified":n,"log":["..."]}`. Events:
+`installer_processor_start`, `installer_processor_log`, `installer_processor_done`
+(`data.index`, `data.total`, `data.main`, `data.line`, `data.exitCode`).
+
 ## Events envelope
 
 ```json

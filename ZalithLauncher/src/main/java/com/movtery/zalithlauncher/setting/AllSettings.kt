@@ -48,7 +48,9 @@ import com.movtery.zalithlauncher.utils.animation.TransitionAnimationType
 
 object AllSettings : SettingsRegistry() {
     // Only MainActivity observes this preference; never apply it to VMActivity.
-    val launcherOrientation = enumSetting("launcherOrientation", LauncherOrientation.LANDSCAPE)
+    // AstraGo defaults to portrait so phones can use the launcher one-handed;
+    // existing installs keep whatever the user picked in the orientation screen.
+    val launcherOrientation = enumSetting("launcherOrientation", LauncherOrientation.PORTRAIT)
     val launcherOrientationChosen = boolSetting("launcherOrientationChosen", false)
 
     //Renderer

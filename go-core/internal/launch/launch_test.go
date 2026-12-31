@@ -357,3 +357,82 @@ func containsSequence(args []string, first, second string) bool {
 	}
 	return false
 }
+
+func TestBuildCommandLoggingArgument(t *testing.T) {
+	v := &manifest.Resolved{
+		ID:        "1.21.4",
+		Type:      "release",
+		MainClass: "net.minecraft.client.main.Main",
+		Assets:    "19",
+		Logging: &manifest.Logging{Client: &manifest.LoggingClient{
+			Argument: "-Dlog4j.configurationFile=${path}",
+			File:     manifest.LogFile{ID: "client-1.12.xml"},
+		}},
+	}
+	root := t.TempDir()
+	cmd, err := Build(Options{
+		Version:      v,
+		GameDir:      root,
+		AssetsDir:    filepath.Join(root, "assets"),
+		LibrariesDir: filepath.Join(root, "libraries"),
+		NativesDir:   filepath.Join(root, "natives"),
+		ClientJar:    filepath.Join(root, "client.jar"),
+		JavaPath:     "java",
+		Account:      Account{Username: "Steve"},
+		Memory:       MemoryConfig{Mode: "manual", MaxMB: 1024},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "-Dlog4j.configurationFile=" + filepath.Join(root, "assets", "log_configs", "client-1.12.xml")
+	if !containsArg(cmd.Args, want) {
+		t.Errorf("logging argument %q missing in %v", want, cmd.Args)
+	}
+	// The logging argument must come before the classpath flag.
+	cpIdx, logIdx := -1, -1
+	for i, a := range cmd.Args {
+		if a == "-cp" && cpIdx < 0 {
+			cpIdx = i
+		}
+		if a == want {
+			logIdx = i
+		}
+	}
+	if logIdx < 0 || cpIdx < 0 || logIdx > cpIdx {
+		t.Errorf("logging arg index %d, classpath index %d", logIdx, cpIdx)
+	}
+}
+
+func TestBuildCommandLegacyGameAssets(t *testing.T) {
+	v := &manifest.Resolved{
+		ID:         "1.6.4",
+		Type:       "release",
+		MainClass:  "net.minecraft.client.main.Main",
+		Assets:     "legacy",
+		LegacyArgs: "--username ${auth_player_name} --assetsDir ${game_assets} --assetIndex ${assets_index_name}",
+	}
+	root := t.TempDir()
+	assets := filepath.Join(root, "assets")
+	cmd, err := Build(Options{
+		Version:         v,
+		GameDir:         filepath.Join(root, "game"),
+		AssetsDir:       assets,
+		LegacyAssetsDir: filepath.Join(assets, "virtual"),
+		LibrariesDir:    filepath.Join(root, "libraries"),
+		NativesDir:      filepath.Join(root, "natives"),
+		ClientJar:       filepath.Join(root, "client.jar"),
+		JavaPath:        "java",
+		Account:         Account{Username: "Steve", UserType: "legacy"},
+		Memory:          MemoryConfig{Mode: "manual", MaxMB: 1024},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(cmd.Args, "\n")
+	if !strings.Contains(joined, "--assetsDir\n"+filepath.Join(assets, "virtual")) {
+		t.Errorf("game_assets was not redirected to the virtual dir:\n%s", joined)
+	}
+	if !strings.Contains(joined, "--assetIndex\nlegacy") {
+		t.Errorf("assets_index_name wrong:\n%s", joined)
+	}
+}

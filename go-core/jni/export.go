@@ -98,5 +98,10 @@ func Java_com_movtery_zalithlauncher_core_NativeCore_nativeSelectJava(env *C.JNI
 	return toJString(env, bridgeSelectJava(fromJString(env, req)))
 }
 
+//export Java_com_movtery_zalithlauncher_core_NativeCore_nativeRunProcessors
+func Java_com_movtery_zalithlauncher_core_NativeCore_nativeRunProcessors(env *C.JNIEnv, thiz C.jobject, req C.jstring) C.jstring {
+	return toJString(env, bridgeRunProcessors(fromJString(env, req)))
+}
+
 // main is required for -buildmode=c-shared and never runs.
 func main() {}

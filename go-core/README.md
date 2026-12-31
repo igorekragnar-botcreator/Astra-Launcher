@@ -149,6 +149,8 @@ objects with the project's serializer.)
 
 ## Not implemented yet
 
-Tracked in `docs/ARCHITECTURE.md`: Forge/NeoForge post-download processors,
-log4j configuration argument injection, legacy `virtual`/`map_to_resources`
-assets, quick-play arguments and Microsoft device-code auth (stays in Kotlin).
+Tracked in `docs/ARCHITECTURE.md`: quick-play arguments and Microsoft
+device-code auth (stays in Kotlin). Forge/NeoForge install processors
+(`internal/installer`, `nativeRunProcessors`), the log4j `${path}` argument
+(`launch.Build`) and legacy `virtual`/`map_to_resources` assets
+(`MaterializeLegacyAssets`) are implemented and covered by tests.

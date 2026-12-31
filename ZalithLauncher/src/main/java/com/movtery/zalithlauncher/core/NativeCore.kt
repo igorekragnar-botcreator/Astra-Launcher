@@ -114,4 +114,15 @@ object NativeCore {
      * Response: same object as [nativeDetectJava].
      */
     external fun nativeSelectJava(reqJson: String): String
+
+    /**
+     * Runs the Forge / NeoForge install processors (jarsplitter, installertools,
+     * binarypatcher, ...) for an installer jar or a pre-extracted profile.
+     * Request:  `{"javaPath":".../bin/java","installerJar":".../forge-installer.jar",
+     *             "librariesDir":".../libraries","side":"client","workDir":"...","profileJson":"<optional>"}`
+     * Response: `{"ran":n,"skipped":n,"verified":n,"log":["..."]}`
+     * Emits `installer_processor_start`, `installer_processor_log` and
+     * `installer_processor_done` events (`data.index`, `data.total`, `data.main`, `data.line`, `data.exitCode`).
+     */
+    external fun nativeRunProcessors(reqJson: String): String
 }

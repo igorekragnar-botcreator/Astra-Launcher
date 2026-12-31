@@ -92,6 +92,9 @@ type LaunchRequest struct {
 	Features        map[string]bool     `json:"features,omitempty"`
 	OS              string              `json:"os,omitempty"`
 	Arch            string              `json:"arch,omitempty"`
+	// LegacyAssets switches ${game_assets} to <assets>/virtual for pre-1.7.3
+	// versions whose asset index is "virtual" (see MaterializeLegacyAssets).
+	LegacyAssets bool `json:"legacyAssets,omitempty"`
 }
 
 // BuildLaunch builds the java command line from a resolved version.
@@ -127,6 +130,10 @@ func BuildLaunch(req LaunchRequest) (*launch.Command, error) {
 	if clientJar == "" {
 		clientJar = dirs.ClientJar(jarID)
 	}
+	legacyAssetsDir := ""
+	if req.LegacyAssets {
+		legacyAssetsDir = filepath.Join(dirs.AssetsDir(), "virtual")
+	}
 	return launch.Build(launch.Options{
 		Version:         &v,
 		VersionID:       versionID,
@@ -149,6 +156,7 @@ func BuildLaunch(req LaunchRequest) (*launch.Command, error) {
 		Features:        req.Features,
 		OS:              req.OS,
 		Arch:            arch,
+		LegacyAssetsDir: legacyAssetsDir,
 	})
 }
 

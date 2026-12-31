@@ -22,12 +22,14 @@ import androidx.collection.ArrayMap
 import com.movtery.zalithlauncher.BuildConfig
 import com.movtery.zalithlauncher.BuildKeys
 import com.movtery.zalithlauncher.bridge.LoggerBridge
+import com.movtery.zalithlauncher.core.GoCoreShadow
 import com.movtery.zalithlauncher.engine.RustDownloader
 import com.movtery.zalithlauncher.game.account.Account
 import com.movtery.zalithlauncher.game.account.isAuthServerAccount
 import com.movtery.zalithlauncher.game.account.isLocalAccount
 import com.movtery.zalithlauncher.game.account.offline.OfflineYggdrasilServer
 import com.movtery.zalithlauncher.game.multirt.Runtime
+import com.movtery.zalithlauncher.game.multirt.RuntimesManager
 import com.movtery.zalithlauncher.game.path.getAssetsHome
 import com.movtery.zalithlauncher.game.path.getLibrariesHome
 import com.movtery.zalithlauncher.game.plugin.natives.NativePluginManager
@@ -39,6 +41,8 @@ import com.movtery.zalithlauncher.game.version.installed.VersionInfo
 import com.movtery.zalithlauncher.game.versioninfo.models.GameManifest
 import com.movtery.zalithlauncher.path.LibPath
 import com.movtery.zalithlauncher.path.PathManager
+import com.movtery.zalithlauncher.setting.AllSettings
+import com.movtery.zalithlauncher.setting.unit.getOrMin
 import com.movtery.zalithlauncher.ui.screens.content.elements.QuickPlay
 import com.movtery.zalithlauncher.utils.file.child
 import com.movtery.zalithlauncher.utils.logging.Logger
@@ -67,6 +71,13 @@ class LaunchArgs(
     private val readAssetsFile: (path: String) -> String,
     private val getCacioJavaArgs: (isJava8: Boolean) -> List<String>
 ) {
+    /**
+     * Rust engine plan for this version. Both the JVM args and the game args are
+     * derived from the same game json, so parse it once per launch instead of
+     * crossing into the native downloader twice.
+     */
+    private val rustPlan by lazy { RustDownloader.buildPlan(gameJson, gameManifest.id) }
+
     fun getAllArgs(): List<String> {
         val argsList: MutableList<String> = ArrayList()
 
@@ -123,6 +134,39 @@ class LaunchArgs(
 
         //追加版本配置的游戏参数，置于参数列表末尾
         argsList.addAll(version.getGameArgs().splitPreservingQuotes())
+
+        // go-core migration phase 1 (shadow mode): resolve the same version and build the
+        // command with the Go core, then log a structural diff against the Kotlin args.
+        // Observational only: failures are swallowed and never affect the real launch.
+        runCatching {
+            val inheritsFrom = gameManifest.inheritsFrom
+            val parentJson = inheritsFrom?.takeIf { it.isNotEmptyOrBlank() }?.let { parent ->
+                File(version.getVersionPath().parentFile, "$parent/$parent.json")
+                    .takeIf { it.isFile }
+                    ?.readText()
+            }
+            GoCoreShadow.probe(
+                gameJson = gameJson,
+                parentJson = parentJson,
+                versionId = gameManifest.id,
+                root = version.getGameHome(),
+                javaPath = "${RuntimesManager.getRuntimeHome(runtime.name).absolutePath}/bin/java",
+                clientJar = clientJar.absolutePath,
+                nativesDir = runtimeLibraryPath,
+                username = account.username,
+                uuid = account.profileId,
+                accessToken = account.accessToken,
+                memoryMb = AllSettings.ramAllocation.getOrMin(),
+                launcherName = BuildKeys.LAUNCHER_NAME,
+                launcherVersion = BuildConfig.VERSION_NAME,
+                kotlinArgs = argsList,
+            ) { line ->
+                Logger.info(TAG, line)
+                LoggerBridge.appendInfo(line)
+            }
+        }.onFailure { t ->
+            Logger.warning(TAG, "go-core shadow probe failed", t)
+        }
 
         return argsList
     }
@@ -285,10 +329,7 @@ class LaunchArgs(
             }
         }
 
-        val rustPlan = RustDownloader.buildPlan(
-            gameJson,
-            gameManifest.id
-        )
+        val rustPlan = this.rustPlan
         val jvmArgs: Array<String> = if (rustPlan != null) {
             // Rust path: evaluated string entries, placeholders intact for
             // insertJSONValueList below. The app-specific rewrites still apply.
@@ -386,10 +427,6 @@ class LaunchArgs(
         setLauncherInfo(varArgMap)
 
         val minecraftArgs: MutableList<String> = ArrayList()
-        val rustPlan = RustDownloader.buildPlan(
-            gameJson,
-            gameManifest.id
-        )
         if (rustPlan != null) {
             // Rust path: evaluated string entries, placeholders intact.
             minecraftArgs.addAll(rustPlan.gameArgs)
